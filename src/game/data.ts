@@ -1,0 +1,81 @@
+import type { DevelopmentCard, ExpansionType, GemCounts, GemColor } from '../types/game'
+
+export function generateDecks(expansions: ExpansionType[]): { level1: DevelopmentCard[], level2: DevelopmentCard[], level3: DevelopmentCard[] } {
+  const level1: DevelopmentCard[] = []
+  const level2: DevelopmentCard[] = []
+  const level3: DevelopmentCard[] = []
+
+  // Basic game cards (simplified for now)
+  for (let i = 0; i < 40; i++) {
+    level1.push({
+      id: `l1-${i}`,
+      level: 1,
+      points: Math.random() > 0.8 ? 1 : 0,
+      gemColor: randomGemColor(),
+      cost: randomCost(1)
+    })
+  }
+
+  for (let i = 0; i < 30; i++) {
+    level2.push({
+      id: `l2-${i}`,
+      level: 2,
+      points: Math.random() > 0.5 ? 2 : 1,
+      gemColor: randomGemColor(),
+      cost: randomCost(2)
+    })
+  }
+
+  for (let i = 0; i < 20; i++) {
+    level3.push({
+      id: `l3-${i}`,
+      level: 3,
+      points: Math.random() > 0.3 ? 3 : 2,
+      gemColor: randomGemColor(),
+      cost: randomCost(3)
+    })
+  }
+
+  // Add expansion cards if needed
+  if (expansions.includes('orient')) {
+    // Add orient cards
+  }
+
+  return { level1, level2, level3 }
+}
+
+function randomGemColor(): Exclude<GemColor, 'gold'> {
+  const colors: Exclude<GemColor, 'gold'>[] = ['white', 'black', 'red', 'blue', 'green']
+  return colors[Math.floor(Math.random() * colors.length)]
+}
+
+function randomCost(level: number): Partial<GemCounts> {
+  const cost: Partial<GemCounts> = {}
+  const colors: Exclude<GemColor, 'gold'>[] = ['white', 'black', 'red', 'blue', 'green']
+  
+  const totalCost = level === 1 ? 2 + Math.floor(Math.random() * 3) :
+                    level === 2 ? 3 + Math.floor(Math.random() * 4) :
+                    4 + Math.floor(Math.random() * 5)
+  
+  let remaining = totalCost
+  while (remaining > 0) {
+    const color = colors[Math.floor(Math.random() * colors.length)]
+    const amount = Math.min(remaining, Math.floor(Math.random() * 3) + 1)
+    cost[color as keyof GemCounts] = (cost[color as keyof GemCounts] || 0) + amount
+    remaining -= amount
+  }
+  
+  return cost
+}
+
+export function initialGems(playerCount: number): GemCounts {
+  const base = playerCount === 2 ? 4 : playerCount === 3 ? 5 : 7
+  return {
+    white: base,
+    black: base,
+    red: base,
+    blue: base,
+    green: base,
+    gold: 5
+  }
+}
