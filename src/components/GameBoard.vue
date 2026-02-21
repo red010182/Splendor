@@ -17,6 +17,28 @@ const isMyTurn = computed(() => {
   console.log('isMyTurn check: currentPlayerIndex =', currentIndex, 'myPlayerIndex =', myIndex, 'result =', currentIndex === myIndex)
   return currentIndex === myIndex
 })
+
+const formatCityRequirements = (city: any) => {
+  const reqs = []
+  if (city.requirement.points) {
+    reqs.push(`${city.requirement.points} 分`)
+  }
+  const colors = ['white', 'black', 'red', 'blue', 'green']
+  colors.forEach(color => {
+    if (city.requirement[color]) {
+      reqs.push(`${city.requirement[color]} ${color}`)
+    }
+  })
+  return reqs.join(', ')
+}
+
+const claimCity = (city: any) => {
+  if (!isMyTurn.value) return
+  networkStore.sendAction({
+    type: 'CLAIM_CITY',
+    cityId: city.id
+  })
+}
 </script>
 
 <template>
@@ -49,23 +71,50 @@ const isMyTurn = computed(() => {
             level="3" 
             :cards="gameStore.gameState.revealedCards.level3" 
             title="等級 3"
+            :deckCount="gameStore.gameState.deck.level3.length"
           />
           <CardDisplay 
             level="2" 
             :cards="gameStore.gameState.revealedCards.level2" 
             title="等級 2"
+            :deckCount="gameStore.gameState.deck.level2.length"
           />
           <CardDisplay 
             level="1" 
             :cards="gameStore.gameState.revealedCards.level1" 
             title="等級 1"
+            :deckCount="gameStore.gameState.deck.level1.length"
           />
         </div>
 
         <div class="cities-section" v-if="gameStore.gameState.expansions.includes('cities')">
           <h3>城市</h3>
           <div class="cities">
-            <!-- City cards will go here -->
+            <div 
+              v-for="city in gameStore.gameState.cities" 
+              :key="city.id"
+              class="city-card"
+              :class="{ clickable: isMyTurn }"
+              @click="claimCity(city)"
+              :title="formatCityRequirements(city)"
+            >
+              <div class="city-header">
+                <div class="city-points" v-if="city.requirement.points">
+                  {{ city.requirement.points }}
+                </div>
+              </div>
+              <div class="city-requirements">
+                <div 
+                  v-for="[color, count] in Object.entries(city.requirement)" 
+                  :key="color"
+                  v-if="color !== 'points'"
+                  class="requirement-item"
+                  :class="color"
+                >
+                  <span class="requirement-count">{{ count }}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -134,6 +183,77 @@ const isMyTurn = computed(() => {
   padding: 1rem;
   border-radius: 8px;
 }
+
+.cities {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.city-card {
+  background: linear-gradient(135deg, #5d4037, #3e2723);
+  border-radius: 8px;
+  padding: 1rem;
+  width: 120px;
+  aspect-ratio: 3/4;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.city-card.clickable {
+  cursor: pointer;
+}
+
+.city-card.clickable:hover {
+  transform: translateY(-4px);
+  transition: transform 0.2s;
+}
+
+.city-header {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+}
+
+.city-points {
+  background: gold;
+  color: #333;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+
+.city-requirements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+  margin-top: auto;
+}
+
+.requirement-item {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: white;
+}
+
+.requirement-item.white { background: white; color: #333; }
+.requirement-item.black { background: black; }
+.requirement-item.red { background: #d32f2f; }
+.requirement-item.blue { background: #1976d2; }
+.requirement-item.green { background: #388e3c; }
 
 .players-area {
   display: flex;

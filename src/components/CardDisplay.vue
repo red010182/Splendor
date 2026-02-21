@@ -1,44 +1,95 @@
 <script setup lang="ts">
 import type { DevelopmentCard } from '../types/game'
+import { useNetworkStore } from '../stores/network'
+import { useGameStore } from '../stores/game'
 
-defineProps<{
+const networkStore = useNetworkStore()
+const gameStore = useGameStore()
+
+const props = defineProps<{
   cards: DevelopmentCard[]
   title: string
   level: '1' | '2' | '3'
+  deckCount: number
 }>()
 
-const handleCardClick = (card: DevelopmentCard) => {
-  // For now, just log
-  console.log('Card clicked:', card)
+const handleCardClick = (card: DevelopmentCard, event: MouseEvent) => {
+  const myIndex = networkStore.myPlayerIndex
+  const currentIndex = gameStore.gameState.currentPlayerIndex
+  console.log('Card click: myIndex', myIndex, 'currentIndex', currentIndex)
+  if (myIndex !== currentIndex) {
+    console.log('Not your turn')
+    return
+  }
+
+  if (event.ctrlKey || event.metaKey) {
+    // Reserve card from revealed cards
+    networkStore.sendAction({
+      type: 'RESERVE_CARD',
+      cardId: card.id,
+      fromLevel: card.level
+    })
+    console.log('Reserving revealed card:', card.id)
+  } else {
+    // Purchase card
+    networkStore.sendAction({
+      type: 'PURCHASE_CARD',
+      cardId: card.id,
+      fromLevel: card.level
+    })
+    console.log('Purchasing card:', card.id)
+  }
+}
+
+const reserveFromDeck = () => {
+  const myIndex = networkStore.myPlayerIndex
+  const currentIndex = gameStore.gameState.currentPlayerIndex
+  console.log('Deck click: myIndex', myIndex, 'currentIndex', currentIndex, 'level:', props.level)
+  if (myIndex !== currentIndex) {
+    console.log('Not your turn')
+    return
+  }
+  
+  // Reserve top card from deck
+  networkStore.sendAction({
+    type: 'RESERVE_FROM_DECK',
+    fromLevel: parseInt(props.level) as 1 | 2 | 3
+  })
+  console.log('Reserving from deck, level:', props.level)
 }
 </script>
 
 <template>
   <div class="card-display">
-    <h3>{{ title }}</h3>
-    <div class="cards-grid">
-      <div 
-        v-for="card in cards" 
-        :key="card.id" 
-        class="card"
-        :class="[card.gemColor, `level-${card.level}`]"
-        @click="handleCardClick(card)"
-      >
-        <div class="card-header">
-          <div class="card-points" v-if="card.points > 0">
-            {{ card.points }}
+    <h3>{{ title }} (牌庫剩餘 {{ deckCount }} 張)</h3>
+    <div class="cards-container">
+      <div class="deck-pile" :class="`level-${level}`" @click="reserveFromDeck">
+        <div class="deck-count">{{ deckCount }}</div>
+      </div>
+      <div class="cards-grid">
+        <div 
+          v-for="card in cards" 
+          :key="card.id" 
+          class="card"
+          :class="[card.gemColor, `level-${card.level}`]"
+          @click="handleCardClick(card, $event)"
+        >
+          <div class="card-header">
+            <div class="card-color-indicator" :class="card.gemColor"></div>
+            <div class="card-points" v-if="card.points > 0">
+              {{ card.points }}
+            </div>
           </div>
-          <div class="card-color-indicator" :class="card.gemColor"></div>
-        </div>
-        
-        <div class="card-cost">
-          <div 
-            v-for="[color, count] in Object.entries(card.cost)" 
-            :key="color"
-            class="cost-item"
-            :class="color"
-          >
-            <span class="cost-count">{{ count }}</span>
+          
+          <div class="card-cost">
+            <div 
+              v-for="[color, count] in Object.entries(card.cost)" 
+              :key="color"
+              class="cost-item"
+              :class="color"
+            >
+              <span class="cost-count">{{ count }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -142,4 +193,37 @@ const handleCardClick = (card: DevelopmentCard) => {
 .cost-item.red { background: #d32f2f; }
 .cost-item.blue { background: #1976d2; }
 .cost-item.green { background: #388e3c; }
+
+.cards-container {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.deck-pile {
+  width: 80px;
+  aspect-ratio: 3/4;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: white;
+  opacity: 0.8;
+}
+
+.deck-pile.level-1 { background: linear-gradient(135deg, #3a3a3a, #1a1a1a); }
+.deck-pile.level-2 { background: linear-gradient(135deg, #2a3a4a, #1a2a3a); }
+.deck-pile.level-3 { background: linear-gradient(135deg, #4a3a2a, #3a2a1a); }
+
+.deck-count {
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 </style>

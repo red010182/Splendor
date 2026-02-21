@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import type { Player } from '../types/game'
+import { useNetworkStore } from '../stores/network'
+import { useGameStore } from '../stores/game'
 
-defineProps<{
+const networkStore = useNetworkStore()
+const gameStore = useGameStore()
+
+const props = defineProps<{
   player: Player
   isCurrent: boolean
 }>()
 
 const gemColors = ['white', 'black', 'red', 'blue', 'green', 'gold'] as const
+
+// Check if this player area belongs to the current user
+const isMyPlayerArea = () => {
+  const myIndex = networkStore.myPlayerIndex
+  const playerIndex = gameStore.gameState.players.findIndex(p => p.id === props.player.id)
+  return myIndex === playerIndex
+}
 </script>
 
 <template>
@@ -19,7 +31,7 @@ const gemColors = ['white', 'black', 'red', 'blue', 'green', 'gold'] as const
     <div class="player-content">
       <div class="gems">
         <div v-for="color in gemColors" :key="color" class="gem-display" :class="color">
-          <div class="gem-icon"></div>
+          <div class="gem-icon" :class="color"></div>
           <span class="gem-count">{{ player.gems[color] }}</span>
         </div>
       </div>
@@ -27,29 +39,84 @@ const gemColors = ['white', 'black', 'red', 'blue', 'green', 'gold'] as const
       <div class="cards-section">
         <div class="owned-cards">
           <h4>已購買卡片</h4>
-          <div class="card-icons">
+          <div class="owned-cards-container">
             <div 
               v-for="card in player.cards" 
               :key="card.id" 
-              class="card-icon"
-              :class="card.gemColor"
-              :title="`${card.gemColor} - ${card.points} 分`"
+              class="owned-card-wrapper"
             >
-              {{ card.points }}
+              <div 
+                class="card-icon owned"
+                :class="card.gemColor"
+                :title="`${card.gemColor} - ${card.points} 分`"
+              >
+                {{ card.points }}
+              </div>
+              
+              <!-- Detailed card view for all players -->
+              <div class="owned-card-detail">
+                <div class="owned-card" :class="[card.gemColor, `level-${card.level}`]">
+                  <div class="owned-card-header">
+                    <div class="owned-card-color-indicator" :class="card.gemColor"></div>
+                    <div class="owned-card-points" v-if="card.points > 0">
+                      {{ card.points }}
+                    </div>
+                  </div>
+                  
+                  <div class="owned-card-cost">
+                    <div 
+                      v-for="[color, count] in Object.entries(card.cost)" 
+                      :key="color"
+                      class="owned-cost-item"
+                      :class="color"
+                    >
+                      <span class="owned-cost-count">{{ count }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
         
         <div class="reserved-cards">
           <h4>預留卡片</h4>
-          <div class="card-icons">
+          <div class="reserved-cards-container">
             <div 
               v-for="card in player.reservedCards" 
               :key="card.id" 
-              class="card-icon reserved"
-              :class="card.gemColor"
+              class="reserved-card-wrapper"
             >
-              ?
+              <div 
+                class="card-icon reserved"
+                :class="card.gemColor"
+                :title="isMyPlayerArea() ? `${card.gemColor} - ${card.points} 分` : '隱藏卡片'"
+              >
+                {{ isMyPlayerArea() ? card.points || '' : '?' }}
+              </div>
+              
+              <!-- Detailed card view for card owner -->
+              <div v-if="isMyPlayerArea()" class="reserved-card-detail">
+                <div class="reserved-card" :class="[card.gemColor, `level-${card.level}`]">
+                  <div class="reserved-card-header">
+                    <div class="reserved-card-color-indicator" :class="card.gemColor"></div>
+                    <div class="reserved-card-points" v-if="card.points > 0">
+                      {{ card.points }}
+                    </div>
+                  </div>
+                  
+                  <div class="reserved-card-cost">
+                    <div 
+                      v-for="[color, count] in Object.entries(card.cost)" 
+                      :key="color"
+                      class="reserved-cost-item"
+                      :class="color"
+                    >
+                      <span class="reserved-cost-count">{{ count }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -184,5 +251,231 @@ const gemColors = ['white', 'black', 'red', 'blue', 'green', 'gold'] as const
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
+}
+
+.reserved-cards-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reserved-card-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.reserved-card-detail {
+  position: absolute;
+  top: -180px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.reserved-card-wrapper:hover .reserved-card-detail {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.reserved-card {
+  width: 80px;
+  height: 106px;
+  aspect-ratio: 3/4;
+  border-radius: 6px;
+  padding: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: #2a2a2a;
+}
+
+.reserved-card.level-1 { background: linear-gradient(135deg, #4a4a4a, #2a2a2a); }
+.reserved-card.level-2 { background: linear-gradient(135deg, #3a4a5a, #2a3a4a); }
+.reserved-card.level-3 { background: linear-gradient(135deg, #5a4a3a, #4a3a2a); }
+
+.reserved-card.white { border-left: 3px solid white; }
+.reserved-card.black { border-left: 3px solid black; }
+.reserved-card.red { border-left: 3px solid #d32f2f; }
+.reserved-card.blue { border-left: 3px solid #1976d2; }
+.reserved-card.green { border-left: 3px solid #388e3c; }
+
+.reserved-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.25rem;
+}
+
+.reserved-card-points {
+  background: gold;
+  color: #333;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.7rem;
+}
+
+.reserved-card-color-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.reserved-card-color-indicator.white { background: white; border: 1px solid #ccc; }
+.reserved-card-color-indicator.black { background: black; border: 1px solid #666; }
+.reserved-card-color-indicator.red { background: red; }
+.reserved-card-color-indicator.blue { background: blue; }
+.reserved-card-color-indicator.green { background: green; }
+
+.reserved-card-cost {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem;
+  justify-content: center;
+  font-size: 0.6rem;
+}
+
+.reserved-cost-item {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: white;
+}
+
+.reserved-cost-item.white { background: white; color: #333; }
+.reserved-cost-item.black { background: black; }
+.reserved-cost-item.red { background: #d32f2f; }
+.reserved-cost-item.blue { background: #1976d2; }
+.reserved-cost-item.green { background: #388e3c; }
+
+.reserved-cost-count {
+  font-size: 0.6rem;
+}
+
+.owned-cards-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.owned-card-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.owned-card-detail {
+  position: absolute;
+  top: -180px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.owned-card-wrapper:hover .owned-card-detail {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card-icon.owned {
+  border: 2px solid #888;
+}
+
+.owned-card {
+  width: 80px;
+  height: 106px;
+  aspect-ratio: 3/4;
+  border-radius: 6px;
+  padding: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: #2a2a2a;
+}
+
+.owned-card.level-1 { background: linear-gradient(135deg, #4a4a4a, #2a2a2a); }
+.owned-card.level-2 { background: linear-gradient(135deg, #3a4a5a, #2a3a4a); }
+.owned-card.level-3 { background: linear-gradient(135deg, #5a4a3a, #4a3a2a); }
+
+.owned-card.white { border-left: 3px solid white; }
+.owned-card.black { border-left: 3px solid black; }
+.owned-card.red { border-left: 3px solid #d32f2f; }
+.owned-card.blue { border-left: 3px solid #1976d2; }
+.owned-card.green { border-left: 3px solid #388e3c; }
+
+.owned-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.25rem;
+}
+
+.owned-card-color-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.owned-card-color-indicator.white { background: white; border: 1px solid #ccc; }
+.owned-card-color-indicator.black { background: black; border: 1px solid #666; }
+.owned-card-color-indicator.red { background: red; }
+.owned-card-color-indicator.blue { background: blue; }
+.owned-card-color-indicator.green { background: green; }
+
+.owned-card-points {
+  background: gold;
+  color: #333;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.7rem;
+}
+
+.owned-card-cost {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem;
+  justify-content: center;
+  font-size: 0.6rem;
+}
+
+.owned-cost-item {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: white;
+}
+
+.owned-cost-item.white { background: white; color: #333; }
+.owned-cost-item.black { background: black; }
+.owned-cost-item.red { background: #d32f2f; }
+.owned-cost-item.blue { background: #1976d2; }
+.owned-cost-item.green { background: #388e3c; }
+
+.owned-cost-count {
+  font-size: 0.6rem;
 }
 </style>

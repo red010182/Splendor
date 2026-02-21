@@ -31,6 +31,7 @@ export interface Player {
   points: number
   nobles: Noble[]
   isCurrentTurn: boolean
+  claimedCities?: City[]
 }
 
 export interface GameState {
@@ -60,6 +61,7 @@ export type ExpansionType = 'cities' | 'tradingPosts' | 'strongholds' | 'orient'
 export type GameAction = 
   | { type: 'TAKE_GEMS'; gems: Partial<GemCounts> }
   | { type: 'RESERVE_CARD'; cardId: string; fromLevel: 1 | 2 | 3 }
+  | { type: 'RESERVE_FROM_DECK'; fromLevel: 1 | 2 | 3 }
   | { type: 'PURCHASE_CARD'; cardId: string; fromLevel: 1 | 2 | 3 | 'reserved' }
   | { type: 'VISIT_NOBLE'; nobleId: string }
   | { type: 'CLAIM_CITY'; cityId: string }

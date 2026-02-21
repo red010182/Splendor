@@ -1,4 +1,5 @@
 import type { DevelopmentCard, ExpansionType, GemCounts, GemColor } from '../types/game'
+import { generateOrientCards } from './expansions'
 
 export function generateDecks(expansions: ExpansionType[]): { level1: DevelopmentCard[], level2: DevelopmentCard[], level3: DevelopmentCard[] } {
   const level1: DevelopmentCard[] = []
@@ -38,7 +39,13 @@ export function generateDecks(expansions: ExpansionType[]): { level1: Developmen
 
   // Add expansion cards if needed
   if (expansions.includes('orient')) {
-    // Add orient cards
+    // Add orient cards to each level
+    const orientCards1 = generateOrientCards(1)
+    const orientCards2 = generateOrientCards(2)
+    const orientCards3 = generateOrientCards(3)
+    level1.push(...orientCards1)
+    level2.push(...orientCards2)
+    level3.push(...orientCards3)
   }
 
   return { level1, level2, level3 }

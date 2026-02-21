@@ -76,24 +76,39 @@ export const useNetworkStore = defineStore('network', () => {
           if (isHost.value) {
             // Find player index by senderId
             const playerIndex = gameStore.gameState.players.findIndex(p => p.peerId === msg.senderId)
-            console.log('ACTION from sender:', msg.senderId, 'playerIndex:', playerIndex, 'currentPlayerIndex:', gameStore.gameState.currentPlayerIndex)
+            console.log('ACTION from sender:', msg.senderId, 'playerIndex:', playerIndex, 'currentPlayerIndex:', gameStore.gameState.currentPlayerIndex, 'players:', gameStore.gameState.players.map(p => ({ name: p.name, peerId: p.peerId, id: p.id })))
+            
+            if (playerIndex === -1) {
+              console.error('ACTION ERROR: Player not found for senderId:', msg.senderId, 'All players:', gameStore.gameState.players)
+              break
+            }
             
             // Check if it's this player's turn
             if (playerIndex !== gameStore.gameState.currentPlayerIndex) {
-              console.warn('Action rejected: not player\'s turn', { playerIndex, currentPlayerIndex: gameStore.gameState.currentPlayerIndex })
+              console.warn('Action rejected: not player\'s turn', { 
+                playerIndex, 
+                currentPlayerIndex: gameStore.gameState.currentPlayerIndex,
+                playerName: gameStore.gameState.players[playerIndex]?.name,
+                currentPlayerName: gameStore.gameState.players[gameStore.gameState.currentPlayerIndex]?.name
+              })
               break
             }
             
             // Validate and apply action
+            console.log('ACTION payload:', msg.payload)
             const result = gameStore.makeMove(msg.payload)
+            console.log('ACTION result:', result, 'new currentPlayerIndex:', gameStore.gameState.currentPlayerIndex)
             if (result.success) {
               // Broadcast updated state to all players
+              console.log('Broadcasting updated state, currentPlayerIndex:', gameStore.gameState.currentPlayerIndex)
               webrtc.broadcast({
                 type: 'STATE_SYNC',
                 payload: gameStore.gameState,
                 senderId: webrtc.id,
                 timestamp: Date.now()
               })
+            } else {
+              console.warn('ACTION failed:', result.error)
             }
           }
           break
@@ -103,7 +118,16 @@ export const useNetworkStore = defineStore('network', () => {
             console.log('Client received game state sync:', msg.payload.gameStarted)
             // Update local state
             Object.assign(gameStore.gameState, msg.payload)
-            console.log('Client gameState after sync:', gameStore.gameState.gameStarted)
+            console.log('Client gameState after sync:', {
+              gameStarted: gameStore.gameState.gameStarted,
+              currentPlayerIndex: gameStore.gameState.currentPlayerIndex,
+              players: gameStore.gameState.players.map(p => ({
+                name: p.name, 
+                peerId: p.peerId, 
+                id: p.id,
+                isCurrentTurn: p.isCurrentTurn
+              }))
+            })
           }
           break
       }

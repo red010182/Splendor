@@ -1,4 +1,5 @@
-import type { GameState, GemCounts } from '../types/game'
+import type { GameState, GemCounts, City } from '../types/game'
+import { checkCityCompletion } from './expansions'
 
 export function validateTakeGems(state: GameState, gems: Partial<GemCounts>, playerIndex: number): string | null {
   const player = state.players[playerIndex]
@@ -83,6 +84,7 @@ export function validateReserveCard(state: GameState, cardId: string, fromLevel:
 }
 
 export function reserveCard(state: GameState, cardId: string, fromLevel: 1 | 2 | 3, playerIndex: number): GameState {
+  console.log('[reserveCard] playerIndex:', playerIndex, 'player name:', state.players[playerIndex]?.name, 'cardId:', cardId, 'fromLevel:', fromLevel)
   const newState = JSON.parse(JSON.stringify(state)) as GameState
   
   // Remove card from revealed
@@ -93,43 +95,89 @@ export function reserveCard(state: GameState, cardId: string, fromLevel: 1 | 2 |
   newState.revealedCards[levelKey].splice(cardIndex, 1)
   
   // Add to player's reserved
+  console.log('[reserveCard] adding to player reserved:', newState.players[playerIndex]?.name)
   newState.players[playerIndex].reservedCards.push(card)
   
   // Give gold if available
   if (newState.gems.gold > 0) {
     newState.gems.gold--
     newState.players[playerIndex].gems.gold++
+    console.log('[reserveCard] gave gold to player:', newState.players[playerIndex]?.name)
   }
   
   // Draw new card from deck
   if (newState.deck[levelKey].length > 0) {
     newState.revealedCards[levelKey].push(newState.deck[levelKey].shift()!)
+    console.log('[reserveCard] drew new card from deck, remaining:', newState.deck[levelKey].length)
   }
   
   return newState
 }
 
+export function reserveFromDeck(state: GameState, fromLevel: 1 | 2 | 3, playerIndex: number): GameState {
+  console.log('[reserveFromDeck] playerIndex:', playerIndex, 'player name:', state.players[playerIndex]?.name, 'fromLevel:', fromLevel)
+  const newState = JSON.parse(JSON.stringify(state)) as GameState
+  
+  const levelKey = `level${fromLevel}` as keyof typeof state.deck
+  
+  // Check if deck has cards
+  if (newState.deck[levelKey].length === 0) {
+    console.log('[reserveFromDeck] deck empty for level', fromLevel)
+    return newState
+  }
+  
+  // Take top card from deck
+  const card = newState.deck[levelKey].shift()!
+  console.log('[reserveFromDeck] took card from deck:', card.id)
+  
+  // Add to player's reserved
+  console.log('[reserveFromDeck] adding to player reserved:', newState.players[playerIndex]?.name)
+  newState.players[playerIndex].reservedCards.push(card)
+  
+  // Give gold if available
+  if (newState.gems.gold > 0) {
+    newState.gems.gold--
+    newState.players[playerIndex].gems.gold++
+    console.log('[reserveFromDeck] gave gold to player:', newState.players[playerIndex]?.name)
+  }
+  
+  // Do NOT draw new card to revealed (card was from deck, not revealed)
+  // But we should check if revealed cards need to be replenished to maintain 4 cards?
+  // In Splendor, when reserving from deck, you don't reveal a new card
+  // The revealed cards remain as they are
+  
+  return newState
+}
+
 export function validatePurchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 | 3 | 'reserved', playerIndex: number): string | null {
+  console.log('[validatePurchaseCard]', { cardId, fromLevel, playerIndex, player: state.players[playerIndex]?.name })
   const player = state.players[playerIndex]
   
   // Find card
   let card
   if (fromLevel === 'reserved') {
     card = player.reservedCards.find(c => c.id === cardId)
+    console.log('[validatePurchaseCard] looking in reserved cards:', player.reservedCards.map(c => c.id))
   } else {
-    card = state.revealedCards[`level${fromLevel}` as keyof typeof state.revealedCards]
-      .find(c => c.id === cardId)
+    const levelKey = `level${fromLevel}` as keyof typeof state.revealedCards
+    console.log('[validatePurchaseCard] revealed cards for level', fromLevel, ':', state.revealedCards[levelKey].map(c => c.id))
+    card = state.revealedCards[levelKey].find(c => c.id === cardId)
   }
   
   if (!card) {
+    console.log('[validatePurchaseCard] card not found')
     return 'Card not found'
   }
+  console.log('[validatePurchaseCard] found card:', card)
   
   // Calculate cost considering discounts
   const discounts = player.cards.reduce((acc, c) => {
     acc[c.gemColor] = (acc[c.gemColor] || 0) + 1
     return acc
   }, {} as Partial<GemCounts>)
+  console.log('[validatePurchaseCard] player gems:', player.gems)
+  console.log('[validatePurchaseCard] player discounts:', discounts)
+  console.log('[validatePurchaseCard] card cost:', card.cost)
   
   let canAfford = true
   for (const [color, required] of Object.entries(card.cost)) {
@@ -137,26 +185,33 @@ export function validatePurchaseCard(state: GameState, cardId: string, fromLevel
     const actualRequired = Math.max(0, (required || 0) - discount)
     
     const playerGems = player.gems[color as keyof GemCounts] || 0
+    console.log(`[validatePurchaseCard] color ${color}: required=${required}, discount=${discount}, actualRequired=${actualRequired}, playerGems=${playerGems}, playerGold=${player.gems.gold}`)
     if (playerGems < actualRequired) {
       // Check if we can use gold
       const shortfall = actualRequired - playerGems
+      console.log(`[validatePurchaseCard] shortfall ${shortfall}, gold available ${player.gems.gold}`)
       if (player.gems.gold >= shortfall) {
         // Can use gold to cover
+        console.log(`[validatePurchaseCard] can use gold`)
         continue
       }
       canAfford = false
+      console.log(`[validatePurchaseCard] cannot afford color ${color}`)
       break
     }
   }
   
   if (!canAfford) {
+    console.log('[validatePurchaseCard] cannot afford card')
     return 'Not enough gems to purchase card'
   }
   
+  console.log('[validatePurchaseCard] card purchase validation successful')
   return null
 }
 
 export function purchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 | 3 | 'reserved', playerIndex: number): GameState {
+  console.log('[purchaseCard]', { cardId, fromLevel, playerIndex })
   const newState = JSON.parse(JSON.stringify(state)) as GameState
   const player = newState.players[playerIndex]
   
@@ -179,12 +234,15 @@ export function purchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 
       newState.revealedCards[levelKey].push(newState.deck[levelKey].shift()!)
     }
   }
+  console.log('[purchaseCard] found card:', card)
   
   // Apply discounts and pay cost
   const discounts = player.cards.reduce((acc, c) => {
     acc[c.gemColor] = (acc[c.gemColor] || 0) + 1
     return acc
   }, {} as Partial<GemCounts>)
+  console.log('[purchaseCard] player discounts:', discounts)
+  console.log('[purchaseCard] player gems before payment:', player.gems)
   
   // Track gold usage
   let goldUsed = 0
@@ -192,6 +250,7 @@ export function purchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 
   for (const [color, required] of Object.entries(card.cost)) {
     const discount = discounts[color as keyof GemCounts] || 0
     let actualRequired = Math.max(0, (required || 0) - discount)
+    console.log(`[purchaseCard] paying for ${color}: required=${required}, discount=${discount}, actualRequired=${actualRequired}`)
     
     // Use colored gems first
     const playerColorGems = player.gems[color as keyof GemCounts] || 0
@@ -209,14 +268,32 @@ export function purchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 
     
     // Return colored gems to bank
     newState.gems[color as keyof GemCounts] += useFromColor
+    console.log(`[purchaseCard] used ${useFromColor} ${color} gems, gold used this iteration: ${actualRequired > 0 ? actualRequired : 0}`)
   }
   
   // Add card to player
+  console.log('[purchaseCard] adding card to player, points:', card.points)
   player.cards.push(card)
   player.points += card.points
+  console.log('[purchaseCard] player gems after payment:', player.gems)
   
-  // Check for noble visits
-  checkNobleVisits(newState, playerIndex)
+  // Check for noble visits or city completion
+  if (newState.expansions.includes('cities')) {
+    // Check if player can claim a city
+    const cityId = checkCityCompletion(newState, playerIndex)
+    if (cityId) {
+      const cityIndex = newState.cities.findIndex(c => c.id === cityId)
+      if (cityIndex !== -1) {
+        // Player claims the city
+        // Note: In Splendor Cities, claiming a city doesn't remove it from the board
+        // Cities are like alternative win conditions
+        console.log('[purchaseCard] player can claim city:', cityId)
+        // Cities don't give points directly, they're alternative victory conditions
+      }
+    }
+  } else {
+    checkNobleVisits(newState, playerIndex)
+  }
   
   return newState
 }
@@ -245,4 +322,38 @@ function checkNobleVisits(state: GameState, playerIndex: number) {
       break // Can only visit one noble per turn
     }
   }
+}
+
+export function claimCity(state: GameState, cityId: string, playerIndex: number): GameState {
+  const newState = JSON.parse(JSON.stringify(state)) as GameState
+  const player = newState.players[playerIndex]
+  
+  // Find the city
+  const city = newState.cities.find(c => c.id === cityId)
+  if (!city) {
+    console.log('[claimCity] city not found:', cityId)
+    return newState
+  }
+  
+  // Check if player can claim this city
+  const canClaimCityId = checkCityCompletion(newState, playerIndex, cityId)
+  if (!canClaimCityId) {
+    console.log('[claimCity] player cannot claim city:', cityId)
+    return newState
+  }
+  
+  // Player claims the city - remove it from available cities
+  const cityIndex = newState.cities.findIndex(c => c.id === cityId)
+  if (cityIndex !== -1) {
+    newState.cities.splice(cityIndex, 1)
+  }
+  
+  // Add to player's claimed cities
+  if (!player.claimedCities) {
+    player.claimedCities = []
+  }
+  player.claimedCities.push(city)
+  console.log('[claimCity] player claimed city:', cityId, 'remaining cities:', newState.cities.length)
+  
+  return newState
 }
