@@ -23,6 +23,7 @@ export interface City {
 
 export interface Player {
   id: string
+  peerId?: string
   name: string
   gems: GemCounts
   cards: DevelopmentCard[]

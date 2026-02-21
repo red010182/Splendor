@@ -1,15 +1,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGameStore } from '../stores/game'
+import { useNetworkStore } from '../stores/network'
 import PlayerArea from './PlayerArea.vue'
 import CardDisplay from './CardDisplay.vue'
 import GemBank from './GemBank.vue'
 import ActionPanel from './ActionPanel.vue'
 
 const gameStore = useGameStore()
+const networkStore = useNetworkStore()
 
 const currentPlayer = computed(() => gameStore.getCurrentPlayer())
-const isMyTurn = computed(() => currentPlayer.value?.id === `player-0`) // Simplified
+const isMyTurn = computed(() => {
+  const currentIndex = gameStore.gameState.currentPlayerIndex
+  const myIndex = networkStore.myPlayerIndex
+  console.log('isMyTurn check: currentPlayerIndex =', currentIndex, 'myPlayerIndex =', myIndex, 'result =', currentIndex === myIndex)
+  return currentIndex === myIndex
+})
 </script>
 
 <template>

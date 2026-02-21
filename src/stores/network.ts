@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { reactive, ref } from 'vue'
+import { reactive, ref, computed } from 'vue'
 import { WebRTCManager, type PeerMessage } from '../utils/webrtc'
 import { useGameStore } from './game'
 import type { GameAction, ExpansionType } from '../types/game'
@@ -48,6 +48,20 @@ export const useNetworkStore = defineStore('network', () => {
         case 'JOIN':
           connectedPeers.add(msg.senderId)
           if (isHost.value) {
+            console.log('New player joined:', msg.senderId)
+            // If game has started, assign this peer to a player slot
+            if (gameStore.gameState.gameStarted) {
+              // Find first player without a peerId
+              const playerIndex = gameStore.gameState.players.findIndex(p => !p.peerId)
+              if (playerIndex !== -1) {
+                console.log('Assigning player index', playerIndex, 'to peer', msg.senderId)
+                gameStore.gameState.players[playerIndex].peerId = msg.senderId
+                // Broadcast updated game state to all players
+                broadcastGameState()
+              } else {
+                console.warn('No available player slots for new peer')
+              }
+            }
             // Send full game state to new player
             webrtc.sendToPeer(msg.senderId, {
               type: 'STATE_SYNC',
@@ -60,6 +74,16 @@ export const useNetworkStore = defineStore('network', () => {
           
         case 'ACTION':
           if (isHost.value) {
+            // Find player index by senderId
+            const playerIndex = gameStore.gameState.players.findIndex(p => p.peerId === msg.senderId)
+            console.log('ACTION from sender:', msg.senderId, 'playerIndex:', playerIndex, 'currentPlayerIndex:', gameStore.gameState.currentPlayerIndex)
+            
+            // Check if it's this player's turn
+            if (playerIndex !== gameStore.gameState.currentPlayerIndex) {
+              console.warn('Action rejected: not player\'s turn', { playerIndex, currentPlayerIndex: gameStore.gameState.currentPlayerIndex })
+              break
+            }
+            
             // Validate and apply action
             const result = gameStore.makeMove(msg.payload)
             if (result.success) {
@@ -116,10 +140,36 @@ export const useNetworkStore = defineStore('network', () => {
       console.log('Host starting game with', playerCount, 'players and expansions:', expansions)
       // Initialize game state
       gameStore.initialize(playerCount, expansions)
+      // Set host's peerId in game state
+      if (gameStore.gameState.players.length > 0) {
+        gameStore.gameState.players[0].peerId = webrtc.id
+      }
+      // Assign peerIds to connected players
+      let playerIndex = 1 // Start from index 1 (index 0 is host)
+      for (const peerId of Array.from(connectedPeers)) {
+        if (peerId === webrtc.id) continue // Skip host
+        if (playerIndex < gameStore.gameState.players.length) {
+          console.log('Assigning player index', playerIndex, 'to peer', peerId)
+          gameStore.gameState.players[playerIndex].peerId = peerId
+          playerIndex++
+        } else {
+          console.warn('Not enough player slots for peer', peerId)
+        }
+      }
       // Broadcast initial game state to all connected players
       broadcastGameState()
     }
   }
+
+  const myPlayerIndex = computed(() => {
+    if (!webrtc.id) {
+      console.log('myPlayerIndex: webrtc.id not available')
+      return -1
+    }
+    const index = gameStore.gameState.players.findIndex(p => p.peerId === webrtc.id)
+    console.log('myPlayerIndex: webrtc.id =', webrtc.id, 'index =', index, 'players:', gameStore.gameState.players.map(p => ({ id: p.id, peerId: p.peerId })))
+    return index
+  })
 
   const disconnect = () => {
     webrtc.disconnect()
@@ -133,6 +183,7 @@ export const useNetworkStore = defineStore('network', () => {
     roomId,
     hostPeerId,
     connectionStatus,
+    myPlayerIndex,
     initializeAsHost,
     joinRoom,
     sendAction,
