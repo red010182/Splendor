@@ -58,11 +58,7 @@ export const useGameStore = defineStore('game', () => {
     }
 
     if (current === 0) {
-      // 選擇第一個此顏色寶石，需要銀行至少有4個原始寶石
-      if (bankCount < 4) {
-        console.log('[selectGemForTaking] bankCount < 4', bankCount)
-        return false
-      }
+      // 選擇第一個此顏色寶石，只需銀行至少有1個
       if (availableCount < 1) {
         console.log('[selectGemForTaking] availableCount < 1', availableCount)
         return false
@@ -137,8 +133,8 @@ export const useGameStore = defineStore('game', () => {
     if (total === 0) return false
 
     if (total === 3 && colors.length === 3) {
-      // 3種不同顏色，每種顏色銀行必須至少有4個
-      return colors.every(color => (gameState.gems[color] || 0) >= 4)
+      // 3種不同顏色
+      return true
     }
 
     if (total === 2 && colors.length === 1) {
