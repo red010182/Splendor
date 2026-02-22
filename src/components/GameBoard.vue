@@ -14,7 +14,6 @@ const currentPlayer = computed(() => gameStore.getCurrentPlayer())
 const isMyTurn = computed(() => {
   const currentIndex = gameStore.gameState.currentPlayerIndex
   const myIndex = networkStore.myPlayerIndex
-  console.log('isMyTurn check: currentPlayerIndex =', currentIndex, 'myPlayerIndex =', myIndex, 'gameStarted =', gameStore.gameState.gameStarted, 'players count =', gameStore.gameState.players.length, 'result =', currentIndex === myIndex)
   return currentIndex === myIndex
 })
 

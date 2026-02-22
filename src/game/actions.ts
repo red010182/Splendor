@@ -3,9 +3,12 @@ import { checkCityCompletion } from './expansions'
 
 export function validateTakeGems(state: GameState, gems: Partial<GemCounts>, playerIndex: number): string | null {
   const player = state.players[playerIndex]
+  const gemsObj = gems || {}
+  
+  console.log('[validateTakeGems] gemsObj:', gemsObj, 'playerIndex:', playerIndex, 'keys:', Object.keys(gemsObj), 'entries:', Object.entries(gemsObj))
   
   // Check total gems taken
-  const totalTaken = Object.values(gems).reduce((sum, val) => sum + (val || 0), 0)
+  const totalTaken = Object.values(gemsObj).reduce((sum, val) => sum + (val || 0), 0)
   
   // Expansion: Trading Posts allows taking 4 gems instead of 3
   const tradingPostsEnabled = state.expansions.includes('tradingPosts')
@@ -15,60 +18,86 @@ export function validateTakeGems(state: GameState, gems: Partial<GemCounts>, pla
     return `Cannot take more than ${maxGems} gems${tradingPostsEnabled ? ' (Trading Posts enabled)' : ''}`
   }
   
-  const nonZeroEntries = Object.entries(gems).filter(([_, count]) => (count || 0) > 0)
+  const nonZeroEntries = Object.entries(gemsObj).filter(([_, count]) => (count || 0) > 0)
+  console.log('[validateTakeGems] nonZeroEntries:', nonZeroEntries)
   
   // Check each color count
   for (const [color, count] of nonZeroEntries) {
-    if (color === 'gold') return `Cannot take gold directly`
-    if (count && count > 2) return `Cannot take more than 2 gems of the same color`
-    if (count === 2 && (state.gems[color as keyof GemCounts] || 0) < 4) {
-      return `Not enough ${color} gems in bank to take 2`
+    if (color === 'gold') {
+      console.log('[validateTakeGems] error: Cannot take gold directly')
+      return `Cannot take gold directly`
+    }
+    if (count && count > 2) {
+      console.log('[validateTakeGems] error: Cannot take more than 2 gems of the same color', color, count)
+      return `Cannot take more than 2 gems of the same color`
+    }
+    // Splendor rule: need at least 4 tokens in bank to take any gems of that color
+    if (count && count > 0 && (state.gems[color as keyof GemCounts] || 0) < 4) {
+      console.log('[validateTakeGems] error: Not enough', color, 'gems in bank (need at least 4)', state.gems[color as keyof GemCounts])
+      return `Not enough ${color} gems in bank (need at least 4 to take any)`
     }
   }
   
   // Validate combination patterns
-  const colorCount = nonZeroEntries.length
   const totalColors = nonZeroEntries.length
   
   if (totalColors === 1) {
     // Taking same color: must be exactly 2 gems
     const [color, count] = nonZeroEntries[0]
-    if (count !== 2) return `Must take exactly 2 gems of the same color`
+    if (count !== 2) {
+      console.log('[validateTakeGems] error: Must take exactly 2 gems of the same color (selected', count, ')')
+      return `Must take exactly 2 gems of the same color (selected ${count})`
+    }
   } else if (totalColors === 2) {
     // With Trading Posts: allowed pattern 1+1 or 2+2? We'll allow 1+1 or 2+1? Let's allow 1+1 only for simplicity
     if (!tradingPostsEnabled) {
-      return 'Invalid gem selection: must take 3 different colors or 2 same color'
+      console.log('[validateTakeGems] error: Invalid gem selection: must take 3 different colors or 2 same color (selected 2 colors)')
+      return 'Invalid gem selection: must take 3 different colors or 2 same color (selected 2 colors)'
     }
     // With Trading Posts, you can take 2 colors, each 1 gem (total 2) or one color 2 and other 1 (total 3) etc.
     // We'll allow any combination where each color count <=2 and total gems <= maxGems
     // Already validated above
   } else if (totalColors === 3) {
     // Standard pattern: each color must be 1 gem
-    for (const [_, count] of nonZeroEntries) {
-      if (count !== 1) return `When taking 3 different colors, each must be exactly 1 gem`
+    for (const [color, count] of nonZeroEntries) {
+      if (count !== 1) {
+        console.log('[validateTakeGems] error: When taking 3 different colors, each must be exactly 1 gem', color, count)
+        return `When taking 3 different colors, each must be exactly 1 gem (${color}: ${count})`
+      }
     }
   } else if (totalColors === 4) {
     // Only allowed with Trading Posts
     if (!tradingPostsEnabled) {
+      console.log('[validateTakeGems] error: Cannot take 4 different colors without Trading Posts expansion')
       return 'Cannot take 4 different colors without Trading Posts expansion'
     }
     // Each color must be 1 gem
-    for (const [_, count] of nonZeroEntries) {
-      if (count !== 1) return `When taking 4 different colors, each must be exactly 1 gem`
+    for (const [color, count] of nonZeroEntries) {
+      if (count !== 1) {
+        console.log('[validateTakeGems] error: When taking 4 different colors, each must be exactly 1 gem', color, count)
+        return `When taking 4 different colors, each must be exactly 1 gem (${color}: ${count})`
+      }
     }
+  } else if (totalColors === 0) {
+    console.log('[validateTakeGems] error: No gems selected')
+    return 'No gems selected'
   } else {
-    return 'Invalid gem selection'
+    console.log('[validateTakeGems] error: Invalid gem selection:', totalColors, 'colors,', totalTaken, 'total gems')
+    return `Invalid gem selection: ${totalColors} colors, ${totalTaken} total gems`
   }
   
   // Check player gem limit (max 10)
   const currentPlayerGems = Object.values(player.gems).reduce((sum, val) => sum + val, 0)
   if (currentPlayerGems + totalTaken > 10) {
+    console.log('[validateTakeGems] error: Cannot exceed 10 total gems', currentPlayerGems, '+', totalTaken)
     return 'Cannot exceed 10 total gems'
   }
   
   // Check bank has enough gems
   for (const [color, count] of nonZeroEntries) {
-    if ((state.gems[color as keyof GemCounts] || 0) < (count || 0)) {
+    const bankCount = state.gems[color as keyof GemCounts] || 0
+    if (bankCount < (count || 0)) {
+      console.log('[validateTakeGems] error: Not enough', color, 'gems in bank', bankCount, '<', count)
       return `Not enough ${color} gems in bank`
     }
   }
@@ -77,10 +106,13 @@ export function validateTakeGems(state: GameState, gems: Partial<GemCounts>, pla
 }
 
 export function takeGems(state: GameState, gems: Partial<GemCounts>, playerIndex: number): GameState {
+  console.log('[takeGems] player:', state.players[playerIndex]?.name, 'taking gems:', gems)
+  
   const newState = JSON.parse(JSON.stringify(state)) as GameState
+  const gemsObj = gems || {}
   
   // Update bank
-  for (const [color, count] of Object.entries(gems)) {
+  for (const [color, count] of Object.entries(gemsObj)) {
     if (count && count > 0) {
       const key = color as keyof GemCounts
       newState.gems[key] -= count

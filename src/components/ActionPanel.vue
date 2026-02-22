@@ -10,26 +10,34 @@ const networkStore = useNetworkStore()
 
 const gemColors: (keyof GemCounts)[] = ['white', 'black', 'red', 'blue', 'green', 'gold']
 
-const selectedGems = gameStore.selectedGems
 const selectedGemsCount = gameStore.getSelectedGemsCount
 const canTakeGems = gameStore.canTakeSelectedGems
 
-const selectedGemEntries = computed(() => {
-  const gems = selectedGems.value || {}
-  return Object.entries(gems)
-    .filter(([_, count]) => (count || 0) > 0)
-    .map(([color, count]) => ({ color: color as keyof GemCounts, count: count || 0 }))
-})
+// 使用 store 中的計算屬性
+const selectedGemEntries = gameStore.selectedGemEntries
 
-const takeGemsAction = () => {
-  if (!canTakeGems()) return
+  const takeGemsAction = () => {
+  if (!canTakeGems()) {
+    console.log('[takeGemsAction] cannot take gems')
+    return
+  }
+  
+  // Build gemsToTake from selectedGemEntries which is guaranteed to have non-zero values
+  const gemsToTake: Partial<GemCounts> = {}
+  const entries = selectedGemEntries.value || []
+  console.log('[takeGemsAction] selectedGemEntries:', selectedGemEntries.value, 'entries:', entries)
+  
+  for (const entry of entries) {
+    console.log('[takeGemsAction] adding:', entry.color, entry.count)
+    gemsToTake[entry.color] = entry.count
+  }
+  
+  console.log('[takeGemsAction] sending gems:', gemsToTake, 'keys:', Object.keys(gemsToTake))
   
   networkStore.sendAction({
     type: 'TAKE_GEMS',
-    gems: selectedGems.value
+    gems: gemsToTake
   })
-  
-  gameStore.clearSelectedGems()
 }
 
 const clearSelectedGems = () => {
@@ -38,7 +46,8 @@ const clearSelectedGems = () => {
 
 const getSelectionDescription = computed(() => {
   const total = selectedGemsCount()
-  const colors = selectedGemEntries.value
+  const colors = selectedGemEntries.value || []
+  console.log('[getSelectionDescription] total:', total, 'colors:', colors)
   
   if (total === 0) return '點擊上方寶石銀行選擇寶石'
   if (total === 3 && colors.length === 3) return '拿取 3 種不同顏色寶石'

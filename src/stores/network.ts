@@ -95,7 +95,7 @@ export const useNetworkStore = defineStore('network', () => {
             }
             
             // Validate and apply action
-            console.log('ACTION payload:', msg.payload)
+            console.log('ACTION payload:', msg.payload, 'type:', msg.payload?.type, 'gems:', msg.payload?.gems)
             const result = gameStore.makeMove(msg.payload)
             console.log('ACTION result:', result, 'new currentPlayerIndex:', gameStore.gameState.currentPlayerIndex)
             if (result.success) {
@@ -115,19 +115,11 @@ export const useNetworkStore = defineStore('network', () => {
           
         case 'STATE_SYNC':
           if (!isHost.value) {
-            console.log('Client received game state sync:', msg.payload.gameStarted)
+            console.log('Client received game state sync')
             // Update local state
             Object.assign(gameStore.gameState, msg.payload)
-            console.log('Client gameState after sync:', {
-              gameStarted: gameStore.gameState.gameStarted,
-              currentPlayerIndex: gameStore.gameState.currentPlayerIndex,
-              players: gameStore.gameState.players.map(p => ({
-                name: p.name, 
-                peerId: p.peerId, 
-                id: p.id,
-                isCurrentTurn: p.isCurrentTurn
-              }))
-            })
+            // Clear any pending gem selections since state has been updated
+            gameStore.clearSelectedGems()
           }
           break
       }
@@ -192,13 +184,8 @@ export const useNetworkStore = defineStore('network', () => {
   }
 
   const myPlayerIndex = computed(() => {
-    if (!webrtc.id) {
-      console.log('myPlayerIndex: webrtc.id not available')
-      return -1
-    }
-    const index = gameStore.gameState.players.findIndex(p => p.peerId === webrtc.id)
-    console.log('myPlayerIndex: webrtc.id =', webrtc.id, 'index =', index, 'players:', gameStore.gameState.players.map(p => ({ id: p.id, peerId: p.peerId, name: p.name })), 'gameStarted:', gameStore.gameState.gameStarted)
-    return index
+    if (!webrtc.id) return -1
+    return gameStore.gameState.players.findIndex(p => p.peerId === webrtc.id)
   })
 
   const disconnect = () => {

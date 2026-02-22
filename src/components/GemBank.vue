@@ -24,27 +24,20 @@ const isMyTurn = computed(() => {
 })
 
 const selectGem = (color: keyof GemCounts) => {
-  if (!isMyTurn.value) {
-    console.log('Not your turn')
-    return
-  }
+  if (!isMyTurn.value) return
   
   // 黃金寶石不能直接拿取（只能通過預留卡片獲得）
-  if (color === 'gold') {
-    console.log('Gold gems cannot be taken directly from bank')
-    return
-  }
+  if (color === 'gold') return
   
-  const success = gameStore.selectGemForTaking(color)
-  if (success) {
-    console.log(`Selected gem: ${color}`)
-  } else {
-    console.log(`Cannot select gem: ${color}`)
-  }
+  gameStore.selectGemForTaking(color)
 }
 
+const bankGems = computed(() => {
+  return gameStore.effectiveBankGems
+})
+
 const getGemCount = (gemId: keyof GemCounts) => {
-  return (gameStore.gameState.gems as any)[gemId] || 0
+  return (bankGems.value as any)[gemId] || 0
 }
 
 const getStackCount = (gemId: keyof GemCounts) => {
