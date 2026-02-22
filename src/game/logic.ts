@@ -83,11 +83,11 @@ export function performAction(state: GameState, action: GameAction): { success: 
       return { success: true, newState: newState2a }
 
     case 'PURCHASE_CARD':
-      const purchaseError = validatePurchaseCard(state, action.cardId, action.fromLevel, playerIndex)
+      const purchaseError = validatePurchaseCard(state, action.cardId, action.fromLevel, playerIndex, action.useGold ?? true)
       if (purchaseError) {
         return { success: false, newState: state, error: purchaseError }
       }
-      const newState3 = purchaseCard(state, action.cardId, action.fromLevel, playerIndex)
+      const newState3 = purchaseCard(state, action.cardId, action.fromLevel, playerIndex, action.useGold ?? true)
       checkGameEnd(newState3)
       advanceTurn(newState3)
       return { success: true, newState: newState3 }

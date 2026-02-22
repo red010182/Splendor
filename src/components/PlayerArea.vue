@@ -19,6 +19,24 @@ const isMyPlayerArea = () => {
   const playerIndex = gameStore.gameState.players.findIndex(p => p.id === props.player.id)
   return myIndex === playerIndex
 }
+
+const purchaseReservedCard = (card: any, event?: MouseEvent) => {
+  const myIndex = networkStore.myPlayerIndex
+  const currentIndex = gameStore.gameState.currentPlayerIndex
+  if (myIndex !== currentIndex) {
+    console.log('Not your turn')
+    return
+  }
+  
+  const useGold = event?.shiftKey || false
+  networkStore.sendAction({
+    type: 'PURCHASE_CARD',
+    cardId: card.id,
+    fromLevel: 'reserved',
+    useGold
+  })
+  console.log('Purchasing reserved card:', card.id, 'useGold:', useGold)
+}
 </script>
 
 <template>
@@ -43,36 +61,24 @@ const isMyPlayerArea = () => {
             <div 
               v-for="card in player.cards" 
               :key="card.id" 
-              class="owned-card-wrapper"
+              class="owned-card"
+              :class="[card.gemColor, `level-${card.level}`]"
             >
-              <div 
-                class="card-icon owned"
-                :class="card.gemColor"
-                :title="`${card.gemColor} - ${card.points} 分`"
-              >
-                {{ card.points }}
+              <div class="owned-card-header">
+                <div class="owned-card-color-indicator" :class="card.gemColor"></div>
+                <div class="owned-card-points" v-if="card.points > 0">
+                  {{ card.points }}
+                </div>
               </div>
               
-              <!-- Detailed card view for all players -->
-              <div class="owned-card-detail">
-                <div class="owned-card" :class="[card.gemColor, `level-${card.level}`]">
-                  <div class="owned-card-header">
-                    <div class="owned-card-color-indicator" :class="card.gemColor"></div>
-                    <div class="owned-card-points" v-if="card.points > 0">
-                      {{ card.points }}
-                    </div>
-                  </div>
-                  
-                  <div class="owned-card-cost">
-                    <div 
-                      v-for="[color, count] in Object.entries(card.cost)" 
-                      :key="color"
-                      class="owned-cost-item"
-                      :class="color"
-                    >
-                      <span class="owned-cost-count">{{ count }}</span>
-                    </div>
-                  </div>
+              <div class="owned-card-cost">
+                <div 
+                  v-for="[color, count] in Object.entries(card.cost)" 
+                  :key="color"
+                  class="owned-cost-item"
+                  :class="color"
+                >
+                  <span class="owned-cost-count">{{ count }}</span>
                 </div>
               </div>
             </div>
@@ -85,38 +91,32 @@ const isMyPlayerArea = () => {
             <div 
               v-for="card in player.reservedCards" 
               :key="card.id" 
-              class="reserved-card-wrapper"
+              class="reserved-card"
+              :class="[isMyPlayerArea() ? card.gemColor : 'hidden', `level-${card.level}`]"
+              @click="isMyPlayerArea() && isCurrent ? purchaseReservedCard(card, $event) : null"
             >
-              <div 
-                class="card-icon reserved"
-                :class="card.gemColor"
-                :title="isMyPlayerArea() ? `${card.gemColor} - ${card.points} 分` : '隱藏卡片'"
-              >
-                {{ isMyPlayerArea() ? card.points || '' : '?' }}
-              </div>
-              
-              <!-- Detailed card view for card owner -->
-              <div v-if="isMyPlayerArea()" class="reserved-card-detail">
-                <div class="reserved-card" :class="[card.gemColor, `level-${card.level}`]">
-                  <div class="reserved-card-header">
-                    <div class="reserved-card-color-indicator" :class="card.gemColor"></div>
-                    <div class="reserved-card-points" v-if="card.points > 0">
-                      {{ card.points }}
-                    </div>
-                  </div>
-                  
-                  <div class="reserved-card-cost">
-                    <div 
-                      v-for="[color, count] in Object.entries(card.cost)" 
-                      :key="color"
-                      class="reserved-cost-item"
-                      :class="color"
-                    >
-                      <span class="reserved-cost-count">{{ count }}</span>
-                    </div>
+              <template v-if="isMyPlayerArea()">
+                <div class="reserved-card-header">
+                  <div class="reserved-card-color-indicator" :class="card.gemColor"></div>
+                  <div class="reserved-card-points" v-if="card.points > 0">
+                    {{ card.points }}
                   </div>
                 </div>
-              </div>
+                
+                <div class="reserved-card-cost">
+                  <div 
+                    v-for="[color, count] in Object.entries(card.cost)" 
+                    :key="color"
+                    class="reserved-cost-item"
+                    :class="color"
+                  >
+                    <span class="reserved-cost-count">{{ count }}</span>
+                  </div>
+                </div>
+              </template>
+              <template v-else>
+                <div class="hidden-card-back">背面</div>
+              </template>
             </div>
           </div>
         </div>
@@ -477,5 +477,21 @@ const isMyPlayerArea = () => {
 
 .owned-cost-count {
   font-size: 0.6rem;
+}
+
+.hidden-card-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #888;
+  font-size: 0.8rem;
+  background: linear-gradient(135deg, #3a3a3a, #1a1a1a);
+  border-radius: 4px;
+}
+
+.reserved-card.hidden {
+  background: linear-gradient(135deg, #3a3a3a, #1a1a1a);
+  border-left: 3px solid #555;
 }
 </style>

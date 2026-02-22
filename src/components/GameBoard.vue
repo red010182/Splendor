@@ -50,6 +50,9 @@ const claimCity = (city: any) => {
         <div v-if="gameStore.gameState.gameEnded">
           遊戲結束！勝利者: {{ gameStore.gameState.winnerId }}
         </div>
+        <div class="game-hints" v-if="!gameStore.gameState.gameEnded">
+          點擊卡片購買 • Shift+點擊可使用黃金幣 • Ctrl+點擊可預留卡片 • 長按（手機）可預留卡片
+        </div>
       </div>
     </div>
 
@@ -261,5 +264,13 @@ const claimCity = (city: any) => {
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 2px solid #333;
+}
+
+.game-hints {
+  font-size: 0.8rem;
+  color: #aaa;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #333;
 }
 </style>

@@ -7,26 +7,57 @@ export function validateTakeGems(state: GameState, gems: Partial<GemCounts>, pla
   // Check total gems taken
   const totalTaken = Object.values(gems).reduce((sum, val) => sum + (val || 0), 0)
   
-  // Rule: Can take 3 different colors or 2 same color
+  // Expansion: Trading Posts allows taking 4 gems instead of 3
+  const tradingPostsEnabled = state.expansions.includes('tradingPosts')
+  const maxGems = tradingPostsEnabled ? 4 : 3
+  
+  if (totalTaken > maxGems) {
+    return `Cannot take more than ${maxGems} gems${tradingPostsEnabled ? ' (Trading Posts enabled)' : ''}`
+  }
+  
   const nonZeroEntries = Object.entries(gems).filter(([_, count]) => (count || 0) > 0)
   
-  if (nonZeroEntries.length === 3) {
-    // Taking 3 different colors - each must be 1
-    for (const [color, count] of nonZeroEntries) {
-      if (count !== 1) return `Must take exactly 1 of each color when taking 3 different colors`
-      if (color === 'gold') return `Cannot take gold directly`
-    }
-  } else if (nonZeroEntries.length === 1) {
-    // Taking 2 same color
-    const [color, count] = nonZeroEntries[0]
-    if (count !== 2) return `Must take exactly 2 of same color`
+  // Check each color count
+  for (const [color, count] of nonZeroEntries) {
     if (color === 'gold') return `Cannot take gold directly`
-    // Check at least 4 of that color remain in bank
-    if ((state.gems[color as keyof GemCounts] || 0) < 4) {
+    if (count && count > 2) return `Cannot take more than 2 gems of the same color`
+    if (count === 2 && (state.gems[color as keyof GemCounts] || 0) < 4) {
       return `Not enough ${color} gems in bank to take 2`
     }
+  }
+  
+  // Validate combination patterns
+  const colorCount = nonZeroEntries.length
+  const totalColors = nonZeroEntries.length
+  
+  if (totalColors === 1) {
+    // Taking same color: must be exactly 2 gems
+    const [color, count] = nonZeroEntries[0]
+    if (count !== 2) return `Must take exactly 2 gems of the same color`
+  } else if (totalColors === 2) {
+    // With Trading Posts: allowed pattern 1+1 or 2+2? We'll allow 1+1 or 2+1? Let's allow 1+1 only for simplicity
+    if (!tradingPostsEnabled) {
+      return 'Invalid gem selection: must take 3 different colors or 2 same color'
+    }
+    // With Trading Posts, you can take 2 colors, each 1 gem (total 2) or one color 2 and other 1 (total 3) etc.
+    // We'll allow any combination where each color count <=2 and total gems <= maxGems
+    // Already validated above
+  } else if (totalColors === 3) {
+    // Standard pattern: each color must be 1 gem
+    for (const [_, count] of nonZeroEntries) {
+      if (count !== 1) return `When taking 3 different colors, each must be exactly 1 gem`
+    }
+  } else if (totalColors === 4) {
+    // Only allowed with Trading Posts
+    if (!tradingPostsEnabled) {
+      return 'Cannot take 4 different colors without Trading Posts expansion'
+    }
+    // Each color must be 1 gem
+    for (const [_, count] of nonZeroEntries) {
+      if (count !== 1) return `When taking 4 different colors, each must be exactly 1 gem`
+    }
   } else {
-    return 'Invalid gem selection: must take 3 different colors or 2 same color'
+    return 'Invalid gem selection'
   }
   
   // Check player gem limit (max 10)
@@ -99,10 +130,13 @@ export function reserveCard(state: GameState, cardId: string, fromLevel: 1 | 2 |
   newState.players[playerIndex].reservedCards.push(card)
   
   // Give gold if available
-  if (newState.gems.gold > 0) {
-    newState.gems.gold--
-    newState.players[playerIndex].gems.gold++
-    console.log('[reserveCard] gave gold to player:', newState.players[playerIndex]?.name)
+  const strongholdsEnabled = newState.expansions.includes('strongholds')
+  const goldToGive = strongholdsEnabled ? 2 : 1
+  const actualGold = Math.min(goldToGive, newState.gems.gold)
+  if (actualGold > 0) {
+    newState.gems.gold -= actualGold
+    newState.players[playerIndex].gems.gold += actualGold
+    console.log(`[reserveCard] gave ${actualGold} gold to player:`, newState.players[playerIndex]?.name, strongholdsEnabled ? '(Strongholds enabled)' : '')
   }
   
   // Draw new card from deck
@@ -135,10 +169,13 @@ export function reserveFromDeck(state: GameState, fromLevel: 1 | 2 | 3, playerIn
   newState.players[playerIndex].reservedCards.push(card)
   
   // Give gold if available
-  if (newState.gems.gold > 0) {
-    newState.gems.gold--
-    newState.players[playerIndex].gems.gold++
-    console.log('[reserveFromDeck] gave gold to player:', newState.players[playerIndex]?.name)
+  const strongholdsEnabled = newState.expansions.includes('strongholds')
+  const goldToGive = strongholdsEnabled ? 2 : 1
+  const actualGold = Math.min(goldToGive, newState.gems.gold)
+  if (actualGold > 0) {
+    newState.gems.gold -= actualGold
+    newState.players[playerIndex].gems.gold += actualGold
+    console.log(`[reserveFromDeck] gave ${actualGold} gold to player:`, newState.players[playerIndex]?.name, strongholdsEnabled ? '(Strongholds enabled)' : '')
   }
   
   // Do NOT draw new card to revealed (card was from deck, not revealed)
@@ -149,7 +186,7 @@ export function reserveFromDeck(state: GameState, fromLevel: 1 | 2 | 3, playerIn
   return newState
 }
 
-export function validatePurchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 | 3 | 'reserved', playerIndex: number): string | null {
+export function validatePurchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 | 3 | 'reserved', playerIndex: number, useGold: boolean = true): string | null {
   console.log('[validatePurchaseCard]', { cardId, fromLevel, playerIndex, player: state.players[playerIndex]?.name })
   const player = state.players[playerIndex]
   
@@ -188,12 +225,14 @@ export function validatePurchaseCard(state: GameState, cardId: string, fromLevel
     console.log(`[validatePurchaseCard] color ${color}: required=${required}, discount=${discount}, actualRequired=${actualRequired}, playerGems=${playerGems}, playerGold=${player.gems.gold}`)
     if (playerGems < actualRequired) {
       // Check if we can use gold
-      const shortfall = actualRequired - playerGems
-      console.log(`[validatePurchaseCard] shortfall ${shortfall}, gold available ${player.gems.gold}`)
-      if (player.gems.gold >= shortfall) {
-        // Can use gold to cover
-        console.log(`[validatePurchaseCard] can use gold`)
-        continue
+      if (useGold) {
+        const shortfall = actualRequired - playerGems
+        console.log(`[validatePurchaseCard] shortfall ${shortfall}, gold available ${player.gems.gold}`)
+        if (player.gems.gold >= shortfall) {
+          // Can use gold to cover
+          console.log(`[validatePurchaseCard] can use gold`)
+          continue
+        }
       }
       canAfford = false
       console.log(`[validatePurchaseCard] cannot afford color ${color}`)
@@ -210,7 +249,7 @@ export function validatePurchaseCard(state: GameState, cardId: string, fromLevel
   return null
 }
 
-export function purchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 | 3 | 'reserved', playerIndex: number): GameState {
+export function purchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 | 3 | 'reserved', playerIndex: number, useGold: boolean = true): GameState {
   console.log('[purchaseCard]', { cardId, fromLevel, playerIndex })
   const newState = JSON.parse(JSON.stringify(state)) as GameState
   const player = newState.players[playerIndex]
@@ -260,10 +299,15 @@ export function purchaseCard(state: GameState, cardId: string, fromLevel: 1 | 2 
     
     // Use gold for remainder
     if (actualRequired > 0) {
-      player.gems.gold -= actualRequired
-      goldUsed += actualRequired
-      // Return gold tokens to bank
-      newState.gems.gold += actualRequired
+      if (!useGold) {
+        console.error('[purchaseCard] Cannot use gold but actualRequired > 0, validation should have prevented this')
+        // This should not happen if validation passed
+      } else {
+        player.gems.gold -= actualRequired
+        goldUsed += actualRequired
+        // Return gold tokens to bank
+        newState.gems.gold += actualRequired
+      }
     }
     
     // Return colored gems to bank

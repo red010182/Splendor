@@ -62,7 +62,7 @@ export type GameAction =
   | { type: 'TAKE_GEMS'; gems: Partial<GemCounts> }
   | { type: 'RESERVE_CARD'; cardId: string; fromLevel: 1 | 2 | 3 }
   | { type: 'RESERVE_FROM_DECK'; fromLevel: 1 | 2 | 3 }
-  | { type: 'PURCHASE_CARD'; cardId: string; fromLevel: 1 | 2 | 3 | 'reserved' }
+  | { type: 'PURCHASE_CARD'; cardId: string; fromLevel: 1 | 2 | 3 | 'reserved'; useGold?: boolean }
   | { type: 'VISIT_NOBLE'; nobleId: string }
   | { type: 'CLAIM_CITY'; cityId: string }
 

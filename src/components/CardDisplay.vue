@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DevelopmentCard } from '../types/game'
+import { ref } from 'vue'
 import { useNetworkStore } from '../stores/network'
 import { useGameStore } from '../stores/game'
 
@@ -13,10 +14,19 @@ const props = defineProps<{
   deckCount: number
 }>()
 
+const touchTimer = ref<number | null>(null)
+const touchCard = ref<DevelopmentCard | null>(null)
+const longPressCardId = ref<string | null>(null)
+
 const handleCardClick = (card: DevelopmentCard, event: MouseEvent) => {
   const myIndex = networkStore.myPlayerIndex
   const currentIndex = gameStore.gameState.currentPlayerIndex
   console.log('Card click: myIndex', myIndex, 'currentIndex', currentIndex)
+  // Ignore click if this card was just long-pressed
+  if (longPressCardId.value === card.id) {
+    longPressCardId.value = null
+    return
+  }
   if (myIndex !== currentIndex) {
     console.log('Not your turn')
     return
@@ -35,10 +45,59 @@ const handleCardClick = (card: DevelopmentCard, event: MouseEvent) => {
     networkStore.sendAction({
       type: 'PURCHASE_CARD',
       cardId: card.id,
+      fromLevel: card.level,
+      useGold: event.shiftKey
+    })
+    console.log('Purchasing card:', card.id, 'useGold:', event.shiftKey)
+  }
+}
+
+const handleTouchStart = (card: DevelopmentCard, event: TouchEvent) => {
+  event.preventDefault()
+  if (touchTimer.value) {
+    clearTimeout(touchTimer.value)
+  }
+  longPressCardId.value = null
+  touchCard.value = card
+  const cardId = card.id
+  touchTimer.value = setTimeout(() => {
+    // Long press detected - reserve card
+    const myIndex = networkStore.myPlayerIndex
+    const currentIndex = gameStore.gameState.currentPlayerIndex
+    if (myIndex !== currentIndex) {
+      console.log('Not your turn')
+      return
+    }
+    longPressCardId.value = cardId
+    networkStore.sendAction({
+      type: 'RESERVE_CARD',
+      cardId: cardId,
       fromLevel: card.level
     })
-    console.log('Purchasing card:', card.id)
+    console.log('Long press reserving card:', cardId)
+    touchTimer.value = null
+    touchCard.value = null
+  }, 500) // 500ms for long press
+}
+
+const handleTouchEnd = (event: TouchEvent) => {
+  event.preventDefault()
+  if (touchTimer.value) {
+    clearTimeout(touchTimer.value)
+    touchTimer.value = null
   }
+  touchCard.value = null
+  longPressCardId.value = null
+}
+
+const handleTouchCancel = (event: TouchEvent) => {
+  event.preventDefault()
+  if (touchTimer.value) {
+    clearTimeout(touchTimer.value)
+    touchTimer.value = null
+  }
+  touchCard.value = null
+  longPressCardId.value = null
 }
 
 const reserveFromDeck = () => {
@@ -73,6 +132,9 @@ const reserveFromDeck = () => {
           class="card"
           :class="[card.gemColor, `level-${card.level}`]"
           @click="handleCardClick(card, $event)"
+          @touchstart="handleTouchStart(card, $event)"
+          @touchend="handleTouchEnd"
+          @touchcancel="handleTouchCancel"
         >
           <div class="card-header">
             <div class="card-color-indicator" :class="card.gemColor"></div>

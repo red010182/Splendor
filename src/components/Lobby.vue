@@ -49,7 +49,7 @@ const startGame = () => {
     <h1>璀璨寶石 Splendor</h1>
     
     <div class="setup-section">
-      <h2>遊戲設定</h2>
+      <h2>創建遊戲</h2>
       
       <div class="form-group">
         <label>玩家人數:</label>
@@ -89,6 +89,30 @@ const startGame = () => {
       <button @click="createRoom" class="primary-btn">
         創建房間
       </button>
+
+      <div v-if="networkStore.connectionStatus === 'connected'" class="connected-info">
+        <h3>連線狀態: 已連線</h3>
+        <p v-if="networkStore.isHost">
+          你是主機，房間名稱: {{ networkStore.roomId }}<br>
+          WebRTC ID: <code style="background: #333; padding: 2px 4px; border-radius: 3px;">{{ networkStore.hostPeerId }}</code><br>
+          <small>請將此 WebRTC ID 分享給其他玩家</small>
+        </p>
+        <p v-else>已連線到主機: {{ networkStore.roomId }}</p>
+        
+        <div class="connected-players">
+          <h4>已連線玩家:</h4>
+          <ul>
+            <li>{{ playerName }} (你)</li>
+            <li v-for="peer in Array.from(networkStore.connectedPeers)" :key="peer">
+              玩家 {{ peer.substring(0, 8) }}
+            </li>
+          </ul>
+        </div>
+
+        <button v-if="networkStore.isHost" @click="startGame" class="start-btn">
+          開始遊戲
+        </button>
+      </div>
     </div>
 
     <div class="join-section">
@@ -107,29 +131,7 @@ const startGame = () => {
       </button>
     </div>
 
-    <div v-if="networkStore.connectionStatus === 'connected'" class="connected-info">
-      <h3>連線狀態: 已連線</h3>
-      <p v-if="networkStore.isHost">
-        你是主機，房間名稱: {{ networkStore.roomId }}<br>
-        WebRTC ID: <code style="background: #333; padding: 2px 4px; border-radius: 3px;">{{ networkStore.hostPeerId }}</code><br>
-        <small>請將此 WebRTC ID 分享給其他玩家</small>
-      </p>
-      <p v-else>已連線到主機: {{ networkStore.roomId }}</p>
-      
-      <div class="connected-players">
-        <h4>已連線玩家:</h4>
-        <ul>
-          <li>{{ playerName }} (你)</li>
-          <li v-for="peer in Array.from(networkStore.connectedPeers)" :key="peer">
-            玩家 {{ peer.substring(0, 8) }}
-          </li>
-        </ul>
-      </div>
-
-      <button v-if="networkStore.isHost" @click="startGame" class="start-btn">
-        開始遊戲
-      </button>
-    </div>
+    
   </div>
 </template>
 
@@ -143,6 +145,7 @@ const startGame = () => {
 
 .setup-section, .join-section {
   background: #333;
+  color: #EEE;
   border-radius: 8px;
   padding: 1.5rem;
   margin-bottom: 2rem;
@@ -174,9 +177,9 @@ h1 {
 
 .player-count button {
   padding: 0.5rem 1rem;
-  border: 2px solid #1976d2;
-  background: #2196F3;
-  color: white;
+  border: 2px solid #AAA;
+  background: #EEE;
+  color: black;
   border-radius: 4px;
   cursor: pointer;
 }
@@ -194,7 +197,7 @@ h1 {
 
 .expansion-option {
   padding: 1rem;
-  border: 2px solid #1976d2;
+  border: 2px solid #EEE;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.2s;
