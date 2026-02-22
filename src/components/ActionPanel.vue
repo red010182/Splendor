@@ -83,7 +83,7 @@ const takeGemsAction = () => {
 
 <template>
   <div class="action-panel">
-    <h3>行動選擇</h3>
+    <h3 class="text-xl mb-2">行動選擇</h3>
     
     <div class="action-section">
       <h4 class="mb-2 text-gray-400">拿取寶石</h4>
@@ -109,7 +109,7 @@ const takeGemsAction = () => {
           拿取 2 個同色寶石
         </div>
         <div v-else>
-          選擇寶石: 3種不同顏色 或 2個同色
+          選擇寶石: 3個不同顏色或2個同色
         </div>
       </div>
       
@@ -124,33 +124,16 @@ const takeGemsAction = () => {
 
     <div class="action-section">
        <h4 class="mb-2 text-gray-400">卡片行動</h4>
-      <p>點擊場上卡片進行購買或預留</p>
        <div class="text-sm text-gray-300">
         <div class="action-tip">
-          <strong>購買卡片:</strong> 點擊卡片後選擇購買選項
+          <strong>購買卡片:</strong> 花費寶石購買卡片
         </div>
         <div class="action-tip">
-          <strong>預留卡片:</strong> 點擊卡片後選擇預留選項，或長按卡片快速預留
+          <strong>預留卡片:</strong> 預留卡片只有你自己看得到，待後續購買
         </div>
         <div class="action-tip">
-          <strong>使用黃金幣:</strong> 購買時可選擇是否使用黃金幣
+          <strong>使用黃金幣:</strong> 使用黃金幣購買場上或預留卡片
         </div>
-      </div>
-    </div>
-
-     <div class="border-t border-gray-700 pt-4">
-       <h4 class="mb-2 text-gray-400">當前狀態</h4>
-      <div class="status-item">
-        <span>寶石總數:</span>
-        <span>{{ Object.values(gameStore.getCurrentPlayer()?.gems || {}).reduce((a, b) => a + b, 0) }}/10</span>
-      </div>
-      <div class="status-item">
-        <span>預留卡片:</span>
-        <span>{{ gameStore.getCurrentPlayer()?.reservedCards.length || 0 }}/3</span>
-      </div>
-      <div class="status-item">
-        <span>分數:</span>
-         <span class="text-yellow-300 font-bold">{{ gameStore.getCurrentPlayer()?.points || 0 }}</span>
       </div>
     </div>
   </div>
@@ -169,9 +152,6 @@ const takeGemsAction = () => {
   padding-bottom: 1rem;
   border-bottom: 1px solid #444;
 }
-
-
-
 
 
 .gem-selector {

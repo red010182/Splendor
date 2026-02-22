@@ -88,10 +88,13 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
     </div>
     
     <div class="player-content">
-       <div class="flex gap-2 mb-4">
+       <div class="flex gap-2 mb-4 items-center">
         <div v-for="color in gemColors" :key="color" class="gem-display" :class="color">
            <div class="gem-icon w-4 h-4 rounded-full" :class="color"></div>
           <span class="font-bold">{{ player.gems[color] }}</span>
+        </div>
+        <div class="gem-display ml-auto">
+          <span class="font-bold">寶石總數: {{ Object.values(player.gems).reduce((a, b) => a + b, 0) }}/10</span>
         </div>
       </div>
       
@@ -127,7 +130,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
         </div>
         
         <div class="reserved-cards">
-          <h4 class="mb-2 text-sm text-gray-400">預留卡片</h4>
+           <h4 class="mb-2 text-sm text-gray-400">預留卡片({{ player.reservedCards.length }}/3)</h4>
            <div class="flex flex-wrap gap-2">
             <div 
               v-for="card in player.reservedCards" 

@@ -4,13 +4,13 @@ import type { GemCounts } from '../types/game'
 
 const gameStore = useGameStore()
 
-const gemColors: Array<{ id: keyof GemCounts; label: string; color: string }> = [
-  { id: 'white', label: '白', color: 'white' },
-  { id: 'black', label: '黑', color: 'black' },
-  { id: 'red', label: '紅', color: '#d32f2f' },
-  { id: 'blue', label: '藍', color: '#1976d2' },
-  { id: 'green', label: '綠', color: '#388e3c' },
-  { id: 'gold', label: '金', color: 'gold' }
+const gemColors: Array<{ id: keyof GemCounts; label: string; bgColor: string; color: string }> = [
+  { id: 'white', label: '白', bgColor: 'white' , color: 'black'},
+  { id: 'black', label: '黑', bgColor: 'black' , color: 'white'},
+  { id: 'red', label: '紅', bgColor: '#d32f2f', color: 'white' },
+  { id: 'blue', label: '藍', bgColor: '#1976d2', color: 'white' },
+  { id: 'green', label: '綠', bgColor: '#388e3c', color: 'white' },
+  { id: 'gold', label: '金', bgColor: 'gold' , color: 'black'}
 ]
 
 const selectGem = (color: string) => {
@@ -19,15 +19,16 @@ const selectGem = (color: string) => {
 </script>
 
 <template>
-  <div class="gem-bank">
+  <div class="bg-gray-800 rounded-lg p-4 h-fit">
     <h3>寶石銀行</h3>
     
-    <div class="gems-grid">
+    <div class="grid grid-cols-3 gap-2">
       <div 
         v-for="gem in gemColors" 
         :key="gem.id"
-        class="gem-token"
-        :style="{ backgroundColor: gem.color }"
+        class="gem-token w-16 h-16 rounded-full flex flex-col items-center justify-center cursor-pointer transition-transform duration-200 border-2 border-transparent relative overflow-hidden hover:scale-110"
+        :class="gem.id"
+        :style="{ backgroundColor: gem.bgColor, color: gem.color }"
         @click="selectGem(gem.id)"
       >
          <div class="text-2xl font-bold">
@@ -36,52 +37,17 @@ const selectGem = (color: string) => {
          <div class="text-xs mt-1">{{ gem.label }}</div>
       </div>
     </div>
-
-     <div class="border-t border-gray-700 pt-4 mt-4">
-       <div class="flex justify-between mb-2 text-sm">
-        <span>當前玩家:</span>
-        <strong>{{ gameStore.getCurrentPlayer()?.name }}</strong>
-      </div>
-       <div class="flex justify-between mb-2 text-sm">
-        <span>回合行動:</span>
-        <em>選擇寶石或卡片</em>
-      </div>
-    </div>
   </div>
 </template>
 
 <style scoped>
-.gem-bank {
-  background: #2a2a2a;
-  border-radius: 8px;
-  padding: 1rem;
-  height: fit-content;
-}
 
-.gems-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
 
-.gem-token {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 0.2s;
-  border: 3px solid transparent;
-  position: relative;
-  overflow: hidden;
-}
 
-.gem-token:hover {
-  transform: scale(1.1);
-}
+
+
+
+
 
 .gem-token.white {
   color: #333;

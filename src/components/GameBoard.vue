@@ -57,9 +57,7 @@ const claimCity = (city: any) => {
     </div>
 
     <div class="main-area">
-       <div class="left-sidebar w-64">
-        <GemBank />
-      </div>
+       
 
        <div class="center-board flex-1 flex flex-col gap-4">
          <div class="nobles-section bg-gray-800 p-4 rounded-lg" v-if="gameStore.gameState.nobles.length > 0">
@@ -121,11 +119,14 @@ const claimCity = (city: any) => {
           </div>
         </div>
       </div>
-
        <div class="right-sidebar w-64">
         <ActionPanel v-if="isMyTurn" />
       </div>
     </div>
+    <div class="flex">
+        <GemBank />
+      </div>
+      
 
     <div class="players-area">
       <PlayerArea 
