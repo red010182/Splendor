@@ -179,13 +179,13 @@ const reserveFromDeck = () => {
 </script>
 
 <template>
-  <div class="card-display">
+  <div class="bg-gray-800 rounded-lg p-4">
     <h3>{{ title }} (牌庫剩餘 {{ deckCount }} 張)</h3>
-    <div class="cards-container">
+    <div class="flex gap-4 items-center">
       <div class="deck-pile" :class="`level-${level}`" @click="reserveFromDeck">
         <div class="deck-count">{{ deckCount }}</div>
       </div>
-      <div class="cards-grid">
+      <div class="grid grid-cols-4 gap-2">
         <div 
           v-for="card in cards" 
           :key="card.id" 
@@ -196,8 +196,8 @@ const reserveFromDeck = () => {
           @touchend="handleTouchEnd"
           @touchcancel="handleTouchCancel"
         >
-          <div class="card-header">
-            <div class="card-color-indicator" :class="card.gemColor"></div>
+           <div class="flex justify-between items-start">
+             <div class="w-4 h-4 rounded-full" :class="card.gemColor"></div>
             <div class="card-points" v-if="card.points > 0">
               {{ card.points }}
             </div>

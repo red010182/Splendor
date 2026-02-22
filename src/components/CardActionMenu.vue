@@ -32,14 +32,14 @@ const handleBackdropClick = (event: MouseEvent) => {
       class="card-action-menu" 
       :style="{ left: `${position.x}px`, top: `${position.y}px` }"
     >
-      <div class="menu-header">
-        <div class="card-info">
-          <div class="card-color-indicator" :class="card.gemColor"></div>
+      <div class="mb-4 pb-2 border-b border-gray-700">
+        <div class="flex items-center gap-2">
+          <div class="card-color-indicator w-4 h-4 rounded-full" :class="card.gemColor"></div>
           <span v-if="card.points > 0" class="card-points">{{ card.points }}</span>
         </div>
       </div>
       
-      <div class="menu-actions">
+       <div class="flex flex-col gap-2">
         <button 
           v-if="!isReservedCard"
           class="menu-action-btn reserve-btn"
@@ -94,23 +94,11 @@ const handleBackdropClick = (event: MouseEvent) => {
   transform: translate(-50%, -50%);
 }
 
-.menu-header {
-  margin-bottom: 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid #444;
-}
 
-.card-info {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
 
-.card-color-indicator {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-}
+
+
+
 
 .card-color-indicator.white { background: white; border: 1px solid #ccc; }
 .card-color-indicator.black { background: black; border: 1px solid #666; }
@@ -131,11 +119,7 @@ const handleBackdropClick = (event: MouseEvent) => {
   font-size: 0.9rem;
 }
 
-.menu-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
+
 
 .menu-action-btn {
   padding: 0.75rem;

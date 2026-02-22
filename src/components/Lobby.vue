@@ -46,14 +46,14 @@ const startGame = () => {
 
 <template>
   <div class="lobby">
-    <h1>璀璨寶石 Splendor</h1>
+     <h1 class="text-center mb-8 text-yellow-300">璀璨寶石 Splendor</h1>
     
     <div class="setup-section">
-      <h2>創建遊戲</h2>
+      <h2 class="text-2xl">創建遊戲</h2>
       
-      <div class="form-group">
+       <div class="mb-4">
         <label>玩家人數:</label>
-        <div class="player-count">
+          <div class="player-count flex gap-2">
           <button 
             v-for="n in [2, 3, 4]" 
             :key="n" 
@@ -65,7 +65,7 @@ const startGame = () => {
         </div>
       </div>
 
-      <div class="form-group">
+       <div class="mb-4">
         <label>擴展包:</label>
         <div class="expansions">
           <div 
@@ -81,7 +81,7 @@ const startGame = () => {
         </div>
       </div>
 
-      <div class="form-group">
+       <div class="mb-4">
         <label>房間名稱:</label>
         <input v-model="roomId" placeholder="輸入房間名稱 (可選)" />
       </div>
@@ -100,8 +100,8 @@ const startGame = () => {
         <p v-else>已連線到主機: {{ networkStore.roomId }}</p>
         
         <div class="connected-players">
-          <h4>已連線玩家:</h4>
-          <ul>
+           <h4>已連線玩家:</h4>
+           <ul class="list-none p-0">
             <li>{{ playerName }} (你)</li>
             <li v-for="peer in Array.from(networkStore.connectedPeers)" :key="peer">
               玩家 {{ peer.substring(0, 8) }}
@@ -118,7 +118,7 @@ const startGame = () => {
     <div class="join-section">
       <h2>加入房間</h2>
       
-      <div class="form-group">
+       <div class="mb-4">
         <label>主機 WebRTC ID:</label>
         <input v-model="joinRoomId" placeholder="輸入主機的 WebRTC ID" />
         <small style="color: #888; font-size: 0.8rem; display: block; margin-top: 0.25rem;">
@@ -153,15 +153,9 @@ const startGame = () => {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
-h1 {
-  text-align: center;
-  margin-bottom: 2rem;
-  color: #ffd700;
-}
 
-.form-group {
-  margin-bottom: 1rem;
-}
+
+
 
 .form-group label {
   display: block;
@@ -170,10 +164,7 @@ h1 {
   color: #e0e0e0;
 }
 
-.player-count {
-  display: flex;
-  gap: 0.5rem;
-}
+
 
 .player-count button {
   padding: 0.5rem 1rem;
@@ -262,10 +253,7 @@ input {
   color: #e0e0e0;
 }
 
-.connected-players ul {
-  list-style: none;
-  padding: 0;
-}
+
 
 .connected-players li {
   padding: 0.5rem;

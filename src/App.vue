@@ -8,16 +8,9 @@ const gameStore = useGameStore()
 </script>
 
 <template>
-  <div id="app">
+  <div id="app" class="flex w-full h-full">
     <Lobby v-if="!gameStore.gameStarted" />
     <GameBoard v-else />
   </div>
 </template>
 
-<style scoped>
-#app {
-  display: flex;
-  width: 100%;
-  height: 100%;
-}
-</style>

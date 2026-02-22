@@ -86,8 +86,8 @@ const takeGemsAction = () => {
     <h3>行動選擇</h3>
     
     <div class="action-section">
-      <h4>拿取寶石</h4>
-      <div class="gem-selection">
+      <h4 class="mb-2 text-gray-400">拿取寶石</h4>
+       <div class="flex gap-2 mb-2">
         <div 
           v-for="color in gemColors" 
           :key="color"
@@ -123,9 +123,9 @@ const takeGemsAction = () => {
     </div>
 
     <div class="action-section">
-      <h4>卡片行動</h4>
+       <h4 class="mb-2 text-gray-400">卡片行動</h4>
       <p>點擊場上卡片進行購買或預留</p>
-      <div class="card-actions-info">
+       <div class="text-sm text-gray-300">
         <div class="action-tip">
           <strong>購買卡片:</strong> 點擊卡片後選擇購買選項
         </div>
@@ -138,8 +138,8 @@ const takeGemsAction = () => {
       </div>
     </div>
 
-    <div class="current-player-info">
-      <h4>當前狀態</h4>
+     <div class="border-t border-gray-700 pt-4">
+       <h4 class="mb-2 text-gray-400">當前狀態</h4>
       <div class="status-item">
         <span>寶石總數:</span>
         <span>{{ Object.values(gameStore.getCurrentPlayer()?.gems || {}).reduce((a, b) => a + b, 0) }}/10</span>
@@ -150,7 +150,7 @@ const takeGemsAction = () => {
       </div>
       <div class="status-item">
         <span>分數:</span>
-        <span class="points">{{ gameStore.getCurrentPlayer()?.points || 0 }}</span>
+         <span class="text-yellow-300 font-bold">{{ gameStore.getCurrentPlayer()?.points || 0 }}</span>
       </div>
     </div>
   </div>
@@ -170,16 +170,9 @@ const takeGemsAction = () => {
   border-bottom: 1px solid #444;
 }
 
-h4 {
-  margin: 0 0 0.5rem 0;
-  color: #aaa;
-}
 
-.gem-selection {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
+
+
 
 .gem-selector {
   width: 40px;
@@ -240,10 +233,7 @@ h4 {
   cursor: not-allowed;
 }
 
-.card-actions-info {
-  font-size: 0.9rem;
-  color: #ccc;
-}
+
 
 .action-tip {
   margin-bottom: 0.5rem;
@@ -252,10 +242,7 @@ h4 {
   border-radius: 4px;
 }
 
-.current-player-info {
-  border-top: 1px solid #444;
-  padding-top: 1rem;
-}
+
 
 .status-item {
   display: flex;
@@ -264,8 +251,5 @@ h4 {
   font-size: 0.9rem;
 }
 
-.points {
-  color: #ffd700;
-  font-weight: bold;
-}
+
 </style>

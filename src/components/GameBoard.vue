@@ -57,12 +57,12 @@ const claimCity = (city: any) => {
     </div>
 
     <div class="main-area">
-      <div class="left-sidebar">
+       <div class="left-sidebar w-64">
         <GemBank />
       </div>
 
-      <div class="center-board">
-        <div class="nobles-section" v-if="gameStore.gameState.nobles.length > 0">
+       <div class="center-board flex-1 flex flex-col gap-4">
+         <div class="nobles-section bg-gray-800 p-4 rounded-lg" v-if="gameStore.gameState.nobles.length > 0">
           <h3>貴族</h3>
           <div class="nobles">
             <!-- Noble cards will go here -->
@@ -90,7 +90,7 @@ const claimCity = (city: any) => {
           />
         </div>
 
-        <div class="cities-section" v-if="gameStore.gameState.expansions.includes('cities')">
+         <div class="cities-section bg-gray-800 p-4 rounded-lg" v-if="gameStore.gameState.expansions.includes('cities')">
           <h3>城市</h3>
           <div class="cities">
             <div 
@@ -101,7 +101,7 @@ const claimCity = (city: any) => {
               @click="claimCity(city)"
               :title="formatCityRequirements(city)"
             >
-              <div class="city-header">
+               <div class="city-header flex justify-center mb-2">
                 <div class="city-points" v-if="city.requirement.points">
                   {{ city.requirement.points }}
                 </div>
@@ -122,7 +122,7 @@ const claimCity = (city: any) => {
         </div>
       </div>
 
-      <div class="right-sidebar">
+       <div class="right-sidebar w-64">
         <ActionPanel v-if="isMyTurn" />
       </div>
     </div>
@@ -163,16 +163,9 @@ const claimCity = (city: any) => {
   gap: 1rem;
 }
 
-.left-sidebar, .right-sidebar {
-  width: 250px;
-}
 
-.center-board {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
+
+
 
 .cards-section {
   display: flex;
@@ -181,11 +174,7 @@ const claimCity = (city: any) => {
   flex: 1;
 }
 
-.nobles-section, .cities-section {
-  background: #2a2a2a;
-  padding: 1rem;
-  border-radius: 8px;
-}
+
 
 .cities {
   display: flex;
@@ -213,11 +202,7 @@ const claimCity = (city: any) => {
   transition: transform 0.2s;
 }
 
-.city-header {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 0.5rem;
-}
+
 
 .city-points {
   background: gold;

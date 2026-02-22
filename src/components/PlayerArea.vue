@@ -84,21 +84,21 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
   <div class="player-area" :class="{ current: isCurrent }">
     <div class="player-header">
       <h3>{{ player.name }}</h3>
-      <span class="points">{{ player.points }} 分</span>
+      <span class="text-2xl font-bold text-yellow-300">{{ player.points }} 分</span>
     </div>
     
     <div class="player-content">
-      <div class="gems">
+       <div class="flex gap-2 mb-4">
         <div v-for="color in gemColors" :key="color" class="gem-display" :class="color">
-          <div class="gem-icon" :class="color"></div>
-          <span class="gem-count">{{ player.gems[color] }}</span>
+           <div class="gem-icon w-4 h-4 rounded-full" :class="color"></div>
+          <span class="font-bold">{{ player.gems[color] }}</span>
         </div>
       </div>
       
-      <div class="cards-section">
+       <div class="flex gap-4 mb-4">
         <div class="owned-cards">
-          <h4>已購買卡片</h4>
-          <div class="owned-cards-container">
+          <h4 class="mb-2 text-sm text-gray-400">已購買卡片</h4>
+           <div class="flex flex-wrap gap-2">
             <div 
               v-for="card in player.cards" 
               :key="card.id" 
@@ -127,8 +127,8 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
         </div>
         
         <div class="reserved-cards">
-          <h4>預留卡片</h4>
-          <div class="reserved-cards-container">
+          <h4 class="mb-2 text-sm text-gray-400">預留卡片</h4>
+           <div class="flex flex-wrap gap-2">
             <div 
               v-for="card in player.reservedCards" 
               :key="card.id" 
@@ -165,7 +165,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
       
       <div v-if="player.nobles.length > 0" class="nobles">
         <h4>貴族</h4>
-        <div class="noble-icons">
+        <div class="flex gap-1">
           <div 
             v-for="noble in player.nobles" 
             :key="noble.id" 
@@ -211,17 +211,9 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
   margin-bottom: 1rem;
 }
 
-.points {
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: #ffd700;
-}
 
-.gems {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
+
+
 
 .gem-display {
   display: flex;
@@ -232,11 +224,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
   border-radius: 4px;
 }
 
-.gem-icon {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-}
+
 
 .gem-icon.white { background: white; border: 1px solid #ccc; }
 .gem-icon.black { background: black; border: 1px solid #666; }
@@ -245,21 +233,11 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
 .gem-icon.green { background: green; }
 .gem-icon.gold { background: gold; border: 1px solid #daa520; }
 
-.gem-count {
-  font-weight: bold;
-}
 
-.cards-section {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
 
-.cards-section h4 {
-  margin: 0 0 0.5rem 0;
-  font-size: 0.9rem;
-  color: #aaa;
-}
+
+
+
 
 .card-icons {
   display: flex;
@@ -289,10 +267,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
   background: #444;
 }
 
-.noble-icons {
-  display: flex;
-  gap: 0.25rem;
-}
+
 
 .noble-icon {
   width: 40px;
@@ -305,11 +280,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
   font-size: 1.2rem;
 }
 
-.reserved-cards-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
+
 
 .reserved-card-wrapper {
   position: relative;
@@ -416,11 +387,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
   font-size: 0.6rem;
 }
 
-.owned-cards-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
+
 
 .owned-card-wrapper {
   position: relative;
