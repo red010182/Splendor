@@ -5,6 +5,7 @@ import { useNetworkStore } from '../stores/network'
 import { useGameStore } from '../stores/game'
 import CardActionMenu from './CardActionMenu.vue'
 import GemIcon from './GemIcon.vue'
+import GemCoin from './GemCoin.vue'
 
 const networkStore = useNetworkStore()
 const gameStore = useGameStore()
@@ -89,15 +90,39 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
     </div>
     
     <div class="player-content">
-       <div class="flex gap-2 mb-4 items-center">
-        <div v-for="color in gemColors" :key="color" class="gem-display" :class="color">
-           <div class="gem-icon w-4 h-4 rounded-full" :class="color"></div>
-          <span class="font-bold">{{ player.gems[color] }}</span>
-        </div>
-        <div class="gem-display ml-auto">
-          <span class="font-bold">寶石總數: {{ Object.values(player.gems).reduce((a, b) => a + b, 0) }}/10</span>
+       <div class="flex flex-row justify-between mb-6 px-2">
+        <div v-for="color in gemColors" :key="color" class="flex flex-col items-center">
+          <div class="relative w-12 h-16 mb-1 flex items-end justify-center">
+            <template v-if="player.gems[color] > 0">
+              <div 
+                v-for="i in Math.min(player.gems[color], 5)" 
+                :key="i"
+                class="absolute transition-all duration-300 ease-in-out"
+                :style="{
+                  bottom: `${(i - 1) * 6}px`,
+                  zIndex: i,
+                  transform: `translateX(${(i - 1) % 2 === 0 ? '-1' : '1'}px) rotate(${(i - 1) * 3}deg)`
+                }"
+              >
+                <GemCoin :type="color" :size="48" />
+              </div>
+            </template>
+            <template v-else>
+              <!-- 顯示半透明的佔位硬幣，讓排版保持一致 -->
+              <div class="absolute bottom-0 opacity-20 grayscale">
+                <GemCoin :type="color" :size="48" />
+              </div>
+            </template>
+          </div>
+          <div class="text-sm font-bold bg-gray-900 bg-opacity-70 px-2 rounded-full min-w-8 text-center text-white" :class="{'text-gray-500': player.gems[color] === 0}">
+            {{ player.gems[color] }}
+          </div>
         </div>
       </div>
+      
+       <div class="flex justify-between items-center mb-4 px-2 text-sm text-gray-400">
+          <span>寶石總數: {{ Object.values(player.gems).reduce((a, b) => a + b, 0) }}/10</span>
+       </div>
       
        <div class="flex gap-4 mb-4">
         <div class="owned-cards">
@@ -214,34 +239,6 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
   align-items: center;
   margin-bottom: 1rem;
 }
-
-
-
-
-
-.gem-display {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.5rem;
-  background: #333;
-  border-radius: 4px;
-}
-
-
-
-.gem-icon.white { background: white; border: 1px solid #ccc; }
-.gem-icon.black { background: black; border: 1px solid #666; }
-.gem-icon.red { background: red; }
-.gem-icon.blue { background: blue; }
-.gem-icon.green { background: green; }
-.gem-icon.gold { background: gold; border: 1px solid #daa520; }
-
-
-
-
-
-
 
 .card-icons {
   display: flex;
