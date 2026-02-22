@@ -71,7 +71,7 @@ const getStackCount = (gemId: keyof GemCounts) => {
           >
             <GemCoin 
               :type="gem.id"
-              :size="36"
+              :size="48"
             />
           </div>
         </div>

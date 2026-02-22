@@ -8,13 +8,8 @@ import GemCoin from './GemCoin.vue'
 const gameStore = useGameStore()
 const networkStore = useNetworkStore()
 
-const gemColors: (keyof GemCounts)[] = ['white', 'black', 'red', 'blue', 'green', 'gold']
-
 const selectedGemsCount = gameStore.getSelectedGemsCount
 const canTakeGems = gameStore.canTakeSelectedGems
-
-// 使用 store 中的計算屬性
-const selectedGemEntries = gameStore.selectedGemEntries
 
   const takeGemsAction = () => {
   if (!canTakeGems()) {
@@ -58,7 +53,7 @@ const clearSelectedGems = () => {
 
 const getSelectionDescription = computed(() => {
   const total = selectedGemsCount()
-  const colors = selectedGemEntries.value || []
+  const colors = gameStore.selectedGemEntries || []
   console.log('[getSelectionDescription] total:', total, 'colors:', colors)
   
   if (total === 0) return '點擊上方寶石銀行選擇寶石'
@@ -78,18 +73,22 @@ const getSelectionDescription = computed(() => {
       <div class="selected-gems-display mb-4">
         <div class="text-sm text-gray-300 mb-2">{{ getSelectionDescription }}</div>
         
-        <div v-if="selectedGemsCount() > 0" class="flex flex-wrap gap-3 mb-3">
+        <div v-if="selectedGemsCount() > 0" class="flex flex-wrap gap-4 mb-3 min-h-[56px] items-center">
           <div 
-            v-for="entry in selectedGemEntries" 
+            v-for="entry in gameStore.selectedGemEntries" 
             :key="entry.color"
-            class="flex flex-col items-center"
+            class="flex items-center"
           >
-            <div class="flex items-center gap-1">
-              <GemCoin :type="entry.color" :size="32" />
-              <span class="text-white text-sm font-bold">×{{ entry.count }}</span>
-            </div>
-            <div class="text-xs text-gray-400 mt-1">
-              {{ gemColors.find(c => c === entry.color)?.toUpperCase() }}
+            <div 
+              v-for="i in entry.count" 
+              :key="`${entry.color}-${i}`"
+              class="relative hover:-translate-y-1 transition-transform"
+              :style="{ 
+                marginLeft: i > 1 ? '-12px' : '0px', 
+                zIndex: i 
+              }"
+            >
+              <GemCoin :type="entry.color" :size="48" />
             </div>
           </div>
         </div>

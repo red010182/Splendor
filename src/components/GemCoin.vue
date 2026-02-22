@@ -125,8 +125,8 @@ const coinStyle = computed(() => ({
 }
 
 .gem-coin .coin-inner .gem-image {
-  width: 80%;
-  height: 80%;
+  width: 100%;
+  height: 100%;
   z-index: 2;
   background-image: url('/assets/gems.png');
   background-size: 300% 200%;
