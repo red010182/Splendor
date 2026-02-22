@@ -1,5 +1,5 @@
 import type { GameState, GameAction, ExpansionType, Noble, City } from '../types/game'
-import { generateDecks, initialGems } from './data'
+import { generateDecks, initialGems, generateNobles } from './data'
 import {
   validateTakeGems,
   takeGems,
@@ -14,7 +14,7 @@ import { generateCities, checkCityCompletion } from './expansions'
 
 export function initializeGame(playerCount: number, expansions: ExpansionType[]): GameState {
   const decks = generateDecks(expansions)
-  
+
   const players = Array.from({ length: playerCount }, (_, i) => ({
     id: `player-${i}`,
     name: `Player ${i + 1}`,
@@ -29,7 +29,7 @@ export function initializeGame(playerCount: number, expansions: ExpansionType[])
 
   const gems = initialGems(playerCount)
 
-  const nobles: Noble[] = [] // TODO: generate nobles
+  const nobles: Noble[] = generateNobles(playerCount)
   const cities: City[] = expansions.includes('cities') ? generateCities() : []
 
   return {

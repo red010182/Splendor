@@ -61,8 +61,26 @@ const claimCity = (city: any) => {
        <div class="center-board flex-1 flex flex-col gap-4">
          <div class="nobles-section bg-gray-800 p-4 rounded-lg" v-if="gameStore.gameState.nobles.length > 0">
           <h3>貴族</h3>
-          <div class="nobles">
-            <!-- Noble cards will go here -->
+          <div class="nobles flex space-x-2 mt-2">
+            <div 
+              v-for="noble in gameStore.gameState.nobles" 
+              :key="noble.id"
+              class="noble-card"
+              :title="'貴族 - ' + noble.points + ' 分'"
+            >
+              <div class="noble-points">{{ noble.points }}</div>
+              <div class="noble-requirements ">
+                <template v-for="[color, count] in Object.entries(noble.requirement)" :key="color">
+                  <div 
+                    v-if="count > 0"
+                    class="requirement-item "
+                    :class="color"
+                  >
+                    <span class="requirement-count">{{ count }}</span>
+                  </div>
+                </template>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -240,6 +258,46 @@ const claimCity = (city: any) => {
 .requirement-item.red { background: #d32f2f; }
 .requirement-item.blue { background: #1976d2; }
 .requirement-item.green { background: #388e3c; }
+
+.noble-card {
+  background: linear-gradient(135deg, #795548, #5d4037);
+  border-radius: 8px;
+  padding: 0.5rem;
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  box-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+  border: 2px solid #8d6e63;
+}
+
+.noble-points {
+  top: 4px;
+  left: 4px;
+  background: rgba(255, 215, 0, 0.9);
+  color: #333;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 1rem;
+  box-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.noble-requirements {
+  display: flex;
+  gap: 0.15rem;
+  margin-left: auto;
+  align-items: flex-end;
+  /* position: absolute; */
+  bottom: 0.5rem;
+}
 
 .players-area {
   display: flex;

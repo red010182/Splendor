@@ -59,11 +59,11 @@ function randomGemColor(): Exclude<GemColor, 'gold'> {
 function randomCost(level: number): Partial<GemCounts> {
   const cost: Partial<GemCounts> = {}
   const colors: Exclude<GemColor, 'gold'>[] = ['white', 'black', 'red', 'blue', 'green']
-  
+
   const totalCost = level === 1 ? 2 + Math.floor(Math.random() * 3) :
-                    level === 2 ? 3 + Math.floor(Math.random() * 4) :
-                    4 + Math.floor(Math.random() * 5)
-  
+    level === 2 ? 3 + Math.floor(Math.random() * 4) :
+      4 + Math.floor(Math.random() * 5)
+
   let remaining = totalCost
   while (remaining > 0) {
     const color = colors[Math.floor(Math.random() * colors.length)]
@@ -71,7 +71,7 @@ function randomCost(level: number): Partial<GemCounts> {
     cost[color as keyof GemCounts] = (cost[color as keyof GemCounts] || 0) + amount
     remaining -= amount
   }
-  
+
   return cost
 }
 
@@ -85,4 +85,23 @@ export function initialGems(playerCount: number): GemCounts {
     green: base,
     gold: 5
   }
+}
+
+export function generateNobles(playerCount: number): import('../types/game').Noble[] {
+  const allNobles: import('../types/game').Noble[] = [
+    { id: 'n1', points: 3, requirement: { white: 3, blue: 3, black: 3 } },
+    { id: 'n2', points: 3, requirement: { blue: 3, green: 3, white: 3 } },
+    { id: 'n3', points: 3, requirement: { black: 4, red: 4 } },
+    { id: 'n4', points: 3, requirement: { black: 3, red: 3, white: 3 } },
+    { id: 'n5', points: 3, requirement: { green: 4, blue: 4 } },
+    { id: 'n6', points: 3, requirement: { black: 3, red: 3, green: 3 } },
+    { id: 'n7', points: 3, requirement: { green: 3, blue: 3, red: 3 } },
+    { id: 'n8', points: 3, requirement: { white: 4, black: 4 } },
+    { id: 'n9', points: 3, requirement: { white: 4, blue: 4 } },
+    { id: 'n10', points: 3, requirement: { red: 4, green: 4 } }
+  ]
+  const count = playerCount + 1
+  // Shuffle array
+  const shuffled = allNobles.sort(() => 0.5 - Math.random())
+  return shuffled.slice(0, count)
 }
