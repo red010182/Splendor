@@ -1,69 +1,99 @@
 <script setup lang="ts">
 import { useGameStore } from '../stores/game'
 import type { GemCounts } from '../types/game'
+import GemCoin from './GemCoin.vue'
 
 const gameStore = useGameStore()
 
-const gemColors: Array<{ id: keyof GemCounts; label: string; bgColor: string; color: string }> = [
-  { id: 'white', label: '白', bgColor: 'white' , color: 'black'},
-  { id: 'black', label: '黑', bgColor: 'black' , color: 'white'},
-  { id: 'red', label: '紅', bgColor: '#d32f2f', color: 'white' },
-  { id: 'blue', label: '藍', bgColor: '#1976d2', color: 'white' },
-  { id: 'green', label: '綠', bgColor: '#388e3c', color: 'white' },
-  { id: 'gold', label: '金', bgColor: 'gold' , color: 'black'}
+const gemColors: Array<{ id: keyof GemCounts; label: string }> = [
+  { id: 'white', label: '白' },
+  { id: 'black', label: '黑' },
+  { id: 'red', label: '紅' },
+  { id: 'blue', label: '藍' },
+  { id: 'green', label: '綠' },
+  { id: 'gold', label: '金' }
 ]
 
 const selectGem = (color: string) => {
   console.log('Selected gem:', color)
 }
+
+const getGemCount = (gemId: keyof GemCounts) => {
+  return (gameStore.gameState.gems as any)[gemId] || 0
+}
+
+const getStackCount = (gemId: keyof GemCounts) => {
+  const count = getGemCount(gemId)
+  // 堆疊顯示的硬幣數量，最大顯示5個
+  return Math.min(count, 5)
+}
 </script>
 
 <template>
   <div class="bg-gray-800 rounded-lg p-4 h-fit">
-    <h3>寶石銀行</h3>
+    <h3 class="mb-4">寶石銀行</h3>
     
-    <div class="grid grid-cols-3 gap-2">
+    <div class="grid grid-cols-3 gap-6">
       <div 
         v-for="gem in gemColors" 
         :key="gem.id"
-        class="gem-token w-16 h-16 rounded-full flex flex-col items-center justify-center cursor-pointer transition-transform duration-200 border-2 border-transparent relative overflow-hidden hover:scale-110"
-        :class="gem.id"
-        :style="{ backgroundColor: gem.bgColor, color: gem.color }"
+        class="gem-stack flex flex-col items-center cursor-pointer group"
         @click="selectGem(gem.id)"
       >
-         <div class="text-2xl font-bold">
-          {{ (gameStore.gameState.gems as any)[gem.id] }}
+        <div class="stack-container relative w-20 h-24 mb-2 flex items-end justify-center">
+          <div 
+            v-for="i in getStackCount(gem.id)" 
+            :key="i"
+            class="gem-coin-wrapper absolute"
+            :style="{
+              bottom: `${(i - 1) * 10}px`,
+              zIndex: i,
+              transform: `translateX(${(i - 1) % 2 === 0 ? '-1' : '1'}px) rotate(${(i - 1) * 3}deg)`
+            }"
+          >
+            <GemCoin 
+              :type="gem.id"
+              :size="48"
+            />
+          </div>
         </div>
-         <div class="text-xs mt-1">{{ gem.label }}</div>
+        <div class="gem-count text-lg font-bold px-3 py-1 rounded-full bg-gray-900 bg-opacity-70 min-w-12 text-center text-white">
+          {{ getGemCount(gem.id) }}
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-
-
-
-
-
-
-
-
-.gem-token.white {
-  color: #333;
-  border-color: #ccc;
+.gem-stack:hover .stack-container {
+  transform: translateY(-4px);
+  transition: transform 0.2s;
 }
 
-.gem-token.black {
-  color: white;
-  border-color: #666;
+.stack-container {
+  transition: transform 0.2s;
 }
 
+.gem-coin-wrapper {
+  transition: all 0.3s ease;
+}
 
+.gem-stack:hover .gem-coin-wrapper:nth-child(odd) {
+  transform: translateX(-3px) rotate(-5deg) translateY(-2px);
+}
 
+.gem-stack:hover .gem-coin-wrapper:nth-child(even) {
+  transform: translateX(3px) rotate(5deg) translateY(-2px);
+}
 
+.gem-count {
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+  transition: all 0.2s;
+}
 
-
-
-
+.gem-stack:hover .gem-count {
+  background-color: rgba(55, 65, 81, 0.9);
+  transform: scale(1.05);
+}
 </style>
