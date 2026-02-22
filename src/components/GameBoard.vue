@@ -51,7 +51,7 @@ const claimCity = (city: any) => {
           遊戲結束！勝利者: {{ gameStore.gameState.winnerId }}
         </div>
         <div class="game-hints" v-if="!gameStore.gameState.gameEnded">
-          點擊卡片購買 • Shift+點擊可使用黃金幣 • Ctrl+點擊可預留卡片 • 長按（手機）可預留卡片
+          點擊卡片選擇操作 • 長按卡片快速預留
         </div>
       </div>
     </div>

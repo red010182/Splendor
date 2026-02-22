@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import type { Player } from '../types/game'
+import type { Player, DevelopmentCard } from '../types/game'
+import { ref, computed } from 'vue'
 import { useNetworkStore } from '../stores/network'
 import { useGameStore } from '../stores/game'
+import CardActionMenu from './CardActionMenu.vue'
 
 const networkStore = useNetworkStore()
 const gameStore = useGameStore()
@@ -13,6 +15,10 @@ const props = defineProps<{
 
 const gemColors = ['white', 'black', 'red', 'blue', 'green', 'gold'] as const
 
+const showReservedMenu = ref(false)
+const selectedReservedCard = ref<DevelopmentCard | null>(null)
+const reservedMenuPosition = ref({ x: 0, y: 0 })
+
 // Check if this player area belongs to the current user
 const isMyPlayerArea = () => {
   const myIndex = networkStore.myPlayerIndex
@@ -20,7 +26,17 @@ const isMyPlayerArea = () => {
   return myIndex === playerIndex
 }
 
-const purchaseReservedCard = (card: any, event?: MouseEvent) => {
+const currentPlayer = computed(() => {
+  const myIndex = networkStore.myPlayerIndex
+  return myIndex >= 0 ? gameStore.gameState.players[myIndex] : null
+})
+
+const canUseGold = computed(() => {
+  if (!selectedReservedCard.value || !currentPlayer.value) return false
+  return currentPlayer.value.gems.gold > 0
+})
+
+const showReservedCardMenu = (card: DevelopmentCard, x: number, y: number) => {
   const myIndex = networkStore.myPlayerIndex
   const currentIndex = gameStore.gameState.currentPlayerIndex
   if (myIndex !== currentIndex) {
@@ -28,14 +44,39 @@ const purchaseReservedCard = (card: any, event?: MouseEvent) => {
     return
   }
   
-  const useGold = event?.shiftKey || false
+  selectedReservedCard.value = card
+  reservedMenuPosition.value = { x, y }
+  showReservedMenu.value = true
+}
+
+const handleReservedCardClick = (card: DevelopmentCard, event: MouseEvent) => {
+  if (!isMyPlayerArea() || !props.isCurrent) return
+  showReservedCardMenu(card, event.clientX, event.clientY)
+}
+
+const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') => {
+  if (!selectedReservedCard.value) return
+  
+  const myIndex = networkStore.myPlayerIndex
+  const currentIndex = gameStore.gameState.currentPlayerIndex
+  if (myIndex !== currentIndex) {
+    console.log('Not your turn')
+    return
+  }
+  
+  // Reserved cards can only be purchased
+  if (action === 'reserve') return
+  
   networkStore.sendAction({
     type: 'PURCHASE_CARD',
-    cardId: card.id,
+    cardId: selectedReservedCard.value.id,
     fromLevel: 'reserved',
-    useGold
+    useGold: action === 'purchaseWithGold'
   })
-  console.log('Purchasing reserved card:', card.id, 'useGold:', useGold)
+  console.log(`Purchasing reserved card via menu:`, selectedReservedCard.value.id, 'with gold:', action === 'purchaseWithGold')
+  
+  showReservedMenu.value = false
+  selectedReservedCard.value = null
 }
 </script>
 
@@ -93,7 +134,7 @@ const purchaseReservedCard = (card: any, event?: MouseEvent) => {
               :key="card.id" 
               class="reserved-card"
               :class="[isMyPlayerArea() ? card.gemColor : 'hidden', `level-${card.level}`]"
-              @click="isMyPlayerArea() && isCurrent ? purchaseReservedCard(card, $event) : null"
+              @click="isMyPlayerArea() && isCurrent ? handleReservedCardClick(card, $event) : null"
             >
               <template v-if="isMyPlayerArea()">
                 <div class="reserved-card-header">
@@ -137,6 +178,17 @@ const purchaseReservedCard = (card: any, event?: MouseEvent) => {
       </div>
     </div>
   </div>
+  
+  <CardActionMenu
+    v-if="selectedReservedCard"
+    :card="selectedReservedCard"
+    :position="reservedMenuPosition"
+    :isReservedCard="true"
+    :canUseGold="canUseGold"
+    :showMenu="showReservedMenu"
+    @action="handleMenuAction"
+    @close="showReservedMenu = false; selectedReservedCard = null"
+  />
 </template>
 
 <style scoped>

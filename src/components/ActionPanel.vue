@@ -127,10 +127,13 @@ const takeGemsAction = () => {
       <p>點擊場上卡片進行購買或預留</p>
       <div class="card-actions-info">
         <div class="action-tip">
-          <strong>購買卡片:</strong> 點擊場上或預留的卡片
+          <strong>購買卡片:</strong> 點擊卡片後選擇購買選項
         </div>
         <div class="action-tip">
-          <strong>預留卡片:</strong> 點擊卡片時按住 Ctrl 鍵
+          <strong>預留卡片:</strong> 點擊卡片後選擇預留選項，或長按卡片快速預留
+        </div>
+        <div class="action-tip">
+          <strong>使用黃金幣:</strong> 購買時可選擇是否使用黃金幣
         </div>
       </div>
     </div>

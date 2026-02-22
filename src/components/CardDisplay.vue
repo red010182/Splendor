@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { DevelopmentCard } from '../types/game'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useNetworkStore } from '../stores/network'
 import { useGameStore } from '../stores/game'
+import CardActionMenu from './CardActionMenu.vue'
 
 const networkStore = useNetworkStore()
 const gameStore = useGameStore()
@@ -16,40 +17,44 @@ const props = defineProps<{
 
 const touchTimer = ref<number | null>(null)
 const touchCard = ref<DevelopmentCard | null>(null)
+const touchStartPosition = ref<{ x: number; y: number } | null>(null)
 const longPressCardId = ref<string | null>(null)
+const showMenu = ref(false)
+const selectedCard = ref<DevelopmentCard | null>(null)
+const menuPosition = ref({ x: 0, y: 0 })
 
-const handleCardClick = (card: DevelopmentCard, event: MouseEvent) => {
+const currentPlayer = computed(() => {
+  const myIndex = networkStore.myPlayerIndex
+  return myIndex >= 0 ? gameStore.gameState.players[myIndex] : null
+})
+
+const canUseGold = computed(() => {
+  if (!selectedCard.value || !currentPlayer.value) return false
+  // Check if player has any gold tokens
+  return currentPlayer.value.gems.gold > 0
+})
+
+const showCardMenu = (card: DevelopmentCard, x: number, y: number) => {
   const myIndex = networkStore.myPlayerIndex
   const currentIndex = gameStore.gameState.currentPlayerIndex
-  console.log('Card click: myIndex', myIndex, 'currentIndex', currentIndex)
-  // Ignore click if this card was just long-pressed
-  if (longPressCardId.value === card.id) {
-    longPressCardId.value = null
-    return
-  }
   if (myIndex !== currentIndex) {
     console.log('Not your turn')
     return
   }
-
-  if (event.ctrlKey || event.metaKey) {
-    // Reserve card from revealed cards
-    networkStore.sendAction({
-      type: 'RESERVE_CARD',
-      cardId: card.id,
-      fromLevel: card.level
-    })
-    console.log('Reserving revealed card:', card.id)
-  } else {
-    // Purchase card
-    networkStore.sendAction({
-      type: 'PURCHASE_CARD',
-      cardId: card.id,
-      fromLevel: card.level,
-      useGold: event.shiftKey
-    })
-    console.log('Purchasing card:', card.id, 'useGold:', event.shiftKey)
+  
+  // Ignore if card was just long-pressed
+  if (longPressCardId.value === card.id) {
+    longPressCardId.value = null
+    return
   }
+  
+  selectedCard.value = card
+  menuPosition.value = { x, y }
+  showMenu.value = true
+}
+
+const handleCardClick = (card: DevelopmentCard, event: MouseEvent) => {
+  showCardMenu(card, event.clientX, event.clientY)
 }
 
 const handleTouchStart = (card: DevelopmentCard, event: TouchEvent) => {
@@ -59,6 +64,11 @@ const handleTouchStart = (card: DevelopmentCard, event: TouchEvent) => {
   }
   longPressCardId.value = null
   touchCard.value = card
+  touchStartPosition.value = {
+    x: event.touches[0].clientX,
+    y: event.touches[0].clientY
+  }
+  
   const cardId = card.id
   touchTimer.value = setTimeout(() => {
     // Long press detected - reserve card
@@ -77,16 +87,22 @@ const handleTouchStart = (card: DevelopmentCard, event: TouchEvent) => {
     console.log('Long press reserving card:', cardId)
     touchTimer.value = null
     touchCard.value = null
+    touchStartPosition.value = null
   }, 500) // 500ms for long press
 }
 
 const handleTouchEnd = (event: TouchEvent) => {
   event.preventDefault()
   if (touchTimer.value) {
+    // Short tap - show menu
     clearTimeout(touchTimer.value)
     touchTimer.value = null
+    if (touchCard.value && touchStartPosition.value) {
+      showCardMenu(touchCard.value, touchStartPosition.value.x, touchStartPosition.value.y)
+    }
   }
   touchCard.value = null
+  touchStartPosition.value = null
   longPressCardId.value = null
 }
 
@@ -97,7 +113,51 @@ const handleTouchCancel = (event: TouchEvent) => {
     touchTimer.value = null
   }
   touchCard.value = null
+  touchStartPosition.value = null
   longPressCardId.value = null
+}
+
+const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') => {
+  if (!selectedCard.value) return
+  
+  const myIndex = networkStore.myPlayerIndex
+  const currentIndex = gameStore.gameState.currentPlayerIndex
+  if (myIndex !== currentIndex) {
+    console.log('Not your turn')
+    return
+  }
+  
+  switch (action) {
+    case 'reserve':
+      networkStore.sendAction({
+        type: 'RESERVE_CARD',
+        cardId: selectedCard.value.id,
+        fromLevel: selectedCard.value.level
+      })
+      console.log('Reserving card via menu:', selectedCard.value.id)
+      break
+    case 'purchase':
+      networkStore.sendAction({
+        type: 'PURCHASE_CARD',
+        cardId: selectedCard.value.id,
+        fromLevel: selectedCard.value.level,
+        useGold: false
+      })
+      console.log('Purchasing card via menu (no gold):', selectedCard.value.id)
+      break
+    case 'purchaseWithGold':
+      networkStore.sendAction({
+        type: 'PURCHASE_CARD',
+        cardId: selectedCard.value.id,
+        fromLevel: selectedCard.value.level,
+        useGold: true
+      })
+      console.log('Purchasing card via menu (with gold):', selectedCard.value.id)
+      break
+  }
+  
+  showMenu.value = false
+  selectedCard.value = null
 }
 
 const reserveFromDeck = () => {
@@ -157,6 +217,16 @@ const reserveFromDeck = () => {
       </div>
     </div>
   </div>
+  
+  <CardActionMenu
+    v-if="selectedCard"
+    :card="selectedCard"
+    :position="menuPosition"
+    :canUseGold="canUseGold"
+    :showMenu="showMenu"
+    @action="handleMenuAction"
+    @close="showMenu = false; selectedCard = null"
+  />
 </template>
 
 <style scoped>
