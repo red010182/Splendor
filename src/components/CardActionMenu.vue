@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DevelopmentCard } from '../types/game'
+import GemIcon from './GemIcon.vue'
 
 const props = defineProps<{
   card: DevelopmentCard
@@ -34,7 +35,7 @@ const handleBackdropClick = (event: MouseEvent) => {
     >
       <div class="mb-4 pb-2 border-b border-gray-700">
         <div class="flex items-center gap-2">
-          <div class="card-color-indicator w-4 h-4 rounded-full" :class="card.gemColor"></div>
+          <GemIcon :type="card.gemColor" :size="24" />
           <span v-if="card.points > 0" class="card-points">{{ card.points }}</span>
         </div>
       </div>

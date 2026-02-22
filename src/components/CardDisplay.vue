@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import { useNetworkStore } from '../stores/network'
 import { useGameStore } from '../stores/game'
 import CardActionMenu from './CardActionMenu.vue'
+import GemIcon from './GemIcon.vue'
 
 const networkStore = useNetworkStore()
 const gameStore = useGameStore()
@@ -197,7 +198,7 @@ const reserveFromDeck = () => {
           @touchcancel="handleTouchCancel"
         >
            <div class="flex justify-between items-start">
-             <div class="w-4 h-4 rounded-full" :class="card.gemColor"></div>
+             <GemIcon :type="card.gemColor" :size="24" />
             <div class="card-points" v-if="card.points > 0">
               {{ card.points }}
             </div>

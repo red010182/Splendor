@@ -8,11 +8,13 @@ interface Props {
   type: GemType;
   count?: number; // 顯示剩餘數量
   size?: number;  // 硬幣大小 (px)
+  flat?: boolean; // 新增屬性以關閉 3D 視角效果
 }
 
 const props = withDefaults(defineProps<Props>(), {
   count: undefined,
-  size: 100
+  size: 100,
+  flat: false
 });
 
 // 根據類型對應 Sprite Sheet 的位置 (假設 3x2 佈局)
@@ -43,7 +45,7 @@ const coinStyle = computed(() => ({
 </script>
 
 <template>
-  <div class="gem-coin perspective-view" :class="type" :style="coinStyle">
+  <div class="gem-coin" :class="[type, { 'perspective-view': !flat }]" :style="coinStyle">
     <div class="coin-inner">
       <div class="pattern"></div>
       <div class="gem-image"></div>

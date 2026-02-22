@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import { useNetworkStore } from '../stores/network'
 import { useGameStore } from '../stores/game'
 import CardActionMenu from './CardActionMenu.vue'
+import GemIcon from './GemIcon.vue'
 
 const networkStore = useNetworkStore()
 const gameStore = useGameStore()
@@ -109,7 +110,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
               :class="[card.gemColor, `level-${card.level}`]"
             >
               <div class="owned-card-header">
-                <div class="owned-card-color-indicator" :class="card.gemColor"></div>
+                <GemIcon :type="card.gemColor" :size="18" />
                 <div class="owned-card-points" v-if="card.points > 0">
                   {{ card.points }}
                 </div>
@@ -141,7 +142,7 @@ const handleMenuAction = (action: 'purchase' | 'purchaseWithGold' | 'reserve') =
             >
               <template v-if="isMyPlayerArea()">
                 <div class="reserved-card-header">
-                  <div class="reserved-card-color-indicator" :class="card.gemColor"></div>
+                  <GemIcon :type="card.gemColor" :size="18" />
                   <div class="reserved-card-points" v-if="card.points > 0">
                     {{ card.points }}
                   </div>
