@@ -7,7 +7,7 @@ import type { GameAction, ExpansionType } from '../types/game'
 export const useNetworkStore = defineStore('network', () => {
   const gameStore = useGameStore()
   const webrtc = new WebRTCManager()
-  
+
   const isHost = ref(false)
   const connectedPeers = reactive<Set<string>>(new Set())
   const roomId = ref('')
@@ -18,11 +18,11 @@ export const useNetworkStore = defineStore('network', () => {
     isHost.value = true
     roomId.value = roomName
     connectionStatus.value = 'connecting'
-    
+
     const id = await webrtc.initialize(true)
     console.log('Host initialized with ID:', id)
     hostPeerId.value = id
-    
+
     setupMessageHandlers()
     connectionStatus.value = 'connected'
     return id
@@ -32,10 +32,10 @@ export const useNetworkStore = defineStore('network', () => {
     isHost.value = false
     roomId.value = hostId
     connectionStatus.value = 'connecting'
-    
+
     await webrtc.initialize(false)
     webrtc.connectToPeer(hostId)
-    
+
     setupMessageHandlers()
     connectionStatus.value = 'connected'
   }
@@ -43,7 +43,7 @@ export const useNetworkStore = defineStore('network', () => {
   const setupMessageHandlers = () => {
     webrtc.onMessage(async (msg: PeerMessage) => {
       console.log('Received message:', msg)
-      
+
       switch (msg.type) {
         case 'JOIN':
           connectedPeers.add(msg.senderId)
@@ -63,37 +63,38 @@ export const useNetworkStore = defineStore('network', () => {
               }
             }
             // Send full game state to new player
+            const cleanState = JSON.parse(JSON.stringify(gameStore.gameState))
             webrtc.sendToPeer(msg.senderId, {
               type: 'STATE_SYNC',
-              payload: gameStore.gameState,
+              payload: cleanState,
               senderId: webrtc.id,
               timestamp: Date.now()
             })
           }
           break
-          
+
         case 'ACTION':
           if (isHost.value) {
             // Find player index by senderId
             const playerIndex = gameStore.gameState.players.findIndex(p => p.peerId === msg.senderId)
             console.log('ACTION from sender:', msg.senderId, 'playerIndex:', playerIndex, 'currentPlayerIndex:', gameStore.gameState.currentPlayerIndex, 'players:', gameStore.gameState.players.map(p => ({ name: p.name, peerId: p.peerId, id: p.id })))
-            
+
             if (playerIndex === -1) {
               console.error('ACTION ERROR: Player not found for senderId:', msg.senderId, 'All players:', gameStore.gameState.players)
               break
             }
-            
+
             // Check if it's this player's turn
             if (playerIndex !== gameStore.gameState.currentPlayerIndex) {
-              console.warn('Action rejected: not player\'s turn', { 
-                playerIndex, 
+              console.warn('Action rejected: not player\'s turn', {
+                playerIndex,
                 currentPlayerIndex: gameStore.gameState.currentPlayerIndex,
                 playerName: gameStore.gameState.players[playerIndex]?.name,
                 currentPlayerName: gameStore.gameState.players[gameStore.gameState.currentPlayerIndex]?.name
               })
               break
             }
-            
+
             // Validate and apply action
             console.log('ACTION payload:', msg.payload, 'type:', msg.payload?.type, 'gems:', msg.payload?.gems)
             const result = gameStore.makeMove(msg.payload)
@@ -101,9 +102,10 @@ export const useNetworkStore = defineStore('network', () => {
             if (result.success) {
               // Broadcast updated state to all players
               console.log('Broadcasting updated state, currentPlayerIndex:', gameStore.gameState.currentPlayerIndex)
+              const cleanState = JSON.parse(JSON.stringify(gameStore.gameState))
               webrtc.broadcast({
                 type: 'STATE_SYNC',
-                payload: gameStore.gameState,
+                payload: cleanState,
                 senderId: webrtc.id,
                 timestamp: Date.now()
               })
@@ -112,7 +114,7 @@ export const useNetworkStore = defineStore('network', () => {
             }
           }
           break
-          
+
         case 'STATE_SYNC':
           if (!isHost.value) {
             console.log('Client received game state sync')
@@ -142,9 +144,11 @@ export const useNetworkStore = defineStore('network', () => {
   const broadcastGameState = () => {
     if (isHost.value) {
       console.log('Host broadcasting game state:', gameStore.gameState.gameStarted)
+      // 需要深拷貝以移除 Vue/Pinia 的 Proxy proxy包裝，否則透過 WebRTC 傳送時可能會遺失資料或產生異常
+      const cleanState = JSON.parse(JSON.stringify(gameStore.gameState))
       webrtc.broadcast({
         type: 'STATE_SYNC',
-        payload: gameStore.gameState,
+        payload: cleanState,
         senderId: webrtc.id,
         timestamp: Date.now()
       })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, toRaw } from 'vue'
 import { useGameStore } from '../stores/game'
 import { useNetworkStore } from '../stores/network'
 import type { GemCounts } from '../types/game'
@@ -22,14 +22,26 @@ const selectedGemEntries = gameStore.selectedGemEntries
     return
   }
   
-  // Build gemsToTake from selectedGemEntries which is guaranteed to have non-zero values
-  const gemsToTake: Partial<GemCounts> = {}
-  const entries = selectedGemEntries.value || []
-  console.log('[takeGemsAction] selectedGemEntries:', selectedGemEntries.value, 'entries:', entries)
+  console.log('[takeGemsAction] gameStore:', gameStore)
   
-  for (const entry of entries) {
-    console.log('[takeGemsAction] adding:', entry.color, entry.count)
-    gemsToTake[entry.color] = entry.count
+  // 使用 store 的 helper 函數獲取寶石數據
+  const pending = gameStore.getPendingGems()
+  const selected = gameStore.getSelectedGems()
+  
+  console.log('[takeGemsAction] pending from getPendingGems:', pending)
+  console.log('[takeGemsAction] selected from getSelectedGems:', selected)
+  
+  // 優先使用 pendingGems，如果為空則使用 selectedGems
+  const source = Object.keys(pending).length > 0 ? pending : selected
+  console.log('[takeGemsAction] using source:', source)
+  
+  // 直接遍歷 source 物件
+  const gemsToTake: Partial<GemCounts> = {}
+  for (const [color, count] of Object.entries(source)) {
+    if (count && count > 0) {
+      gemsToTake[color as keyof GemCounts] = count
+      console.log('[takeGemsAction] adding:', color, count)
+    }
   }
   
   console.log('[takeGemsAction] sending gems:', gemsToTake, 'keys:', Object.keys(gemsToTake))
