@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useGameStore } from '../stores/game'
+import { useNetworkStore } from '../stores/network'
+import { computed } from 'vue'
 import type { GemCounts } from '../types/game'
 import GemCoin from './GemCoin.vue'
 
 const gameStore = useGameStore()
+const networkStore = useNetworkStore()
 
 const gemColors: Array<{ id: keyof GemCounts; label: string }> = [
   { id: 'white', label: '白' },
@@ -14,8 +17,30 @@ const gemColors: Array<{ id: keyof GemCounts; label: string }> = [
   { id: 'gold', label: '金' }
 ]
 
-const selectGem = (color: string) => {
-  console.log('Selected gem:', color)
+const isMyTurn = computed(() => {
+  const currentIndex = gameStore.gameState.currentPlayerIndex
+  const myIndex = networkStore.myPlayerIndex
+  return currentIndex === myIndex
+})
+
+const selectGem = (color: keyof GemCounts) => {
+  if (!isMyTurn.value) {
+    console.log('Not your turn')
+    return
+  }
+  
+  // 黃金寶石不能直接拿取（只能通過預留卡片獲得）
+  if (color === 'gold') {
+    console.log('Gold gems cannot be taken directly from bank')
+    return
+  }
+  
+  const success = gameStore.selectGemForTaking(color)
+  if (success) {
+    console.log(`Selected gem: ${color}`)
+  } else {
+    console.log(`Cannot select gem: ${color}`)
+  }
 }
 
 const getGemCount = (gemId: keyof GemCounts) => {
@@ -33,27 +58,27 @@ const getStackCount = (gemId: keyof GemCounts) => {
   <div class="bg-gray-800 rounded-lg p-4 h-fit">
     <h3 class="mb-4">寶石銀行</h3>
     
-    <div class="grid grid-cols-3 gap-6">
+    <div class="flex flex-row gap-3 justify-between">
       <div 
         v-for="gem in gemColors" 
         :key="gem.id"
         class="gem-stack flex flex-col items-center cursor-pointer group"
         @click="selectGem(gem.id)"
       >
-        <div class="stack-container relative w-20 h-24 mb-2 flex items-end justify-center">
+        <div class="stack-container relative w-16 h-20 mb-2 flex items-end justify-center">
           <div 
             v-for="i in getStackCount(gem.id)" 
             :key="i"
             class="gem-coin-wrapper absolute"
             :style="{
-              bottom: `${(i - 1) * 10}px`,
+              bottom: `${(i - 1) * 8}px`,
               zIndex: i,
               transform: `translateX(${(i - 1) % 2 === 0 ? '-1' : '1'}px) rotate(${(i - 1) * 3}deg)`
             }"
           >
             <GemCoin 
               :type="gem.id"
-              :size="48"
+              :size="36"
             />
           </div>
         </div>

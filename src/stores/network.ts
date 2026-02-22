@@ -161,7 +161,7 @@ export const useNetworkStore = defineStore('network', () => {
 
   const startGame = (playerCount: number, expansions: ExpansionType[]) => {
     if (isHost.value) {
-      console.log('Host starting game with', playerCount, 'players and expansions:', expansions)
+      console.log('Host starting game with', playerCount, 'players and expansions:', expansions, 'webrtc.id =', webrtc.id, 'hostPeerId =', hostPeerId.value)
       // Initialize game state
       gameStore.initialize(playerCount, expansions)
       // Set host's peerId in game state
@@ -180,6 +180,12 @@ export const useNetworkStore = defineStore('network', () => {
           console.warn('Not enough player slots for peer', peerId)
         }
       }
+      console.log('Player assignments after startGame:', gameStore.gameState.players.map((p, i) => ({
+        index: i,
+        name: p.name,
+        peerId: p.peerId,
+        id: p.id
+      })))
       // Broadcast initial game state to all connected players
       broadcastGameState()
     }
@@ -191,7 +197,7 @@ export const useNetworkStore = defineStore('network', () => {
       return -1
     }
     const index = gameStore.gameState.players.findIndex(p => p.peerId === webrtc.id)
-    console.log('myPlayerIndex: webrtc.id =', webrtc.id, 'index =', index, 'players:', gameStore.gameState.players.map(p => ({ id: p.id, peerId: p.peerId })))
+    console.log('myPlayerIndex: webrtc.id =', webrtc.id, 'index =', index, 'players:', gameStore.gameState.players.map(p => ({ id: p.id, peerId: p.peerId, name: p.name })), 'gameStarted:', gameStore.gameState.gameStarted)
     return index
   })
 

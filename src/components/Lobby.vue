@@ -10,6 +10,8 @@ const expansions = ref<ExpansionType[]>([])
 const roomId = ref('')
 const joinRoomId = ref('')
 const playerName = ref('Player')
+const copiedMessage = ref('')
+const copyTimeout = ref<number | null>(null)
 
 const expansionOptions: { label: string; value: ExpansionType; description: string }[] = [
   { label: '城市', value: 'cities', description: '取代貴族，改變勝利條件' },
@@ -40,6 +42,24 @@ const joinRoom = async () => {
 const startGame = () => {
   if (networkStore.isHost) {
     networkStore.startGame(playerCount.value, expansions.value)
+  }
+}
+
+const copyToClipboard = async (text: string) => {
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedMessage.value = '已複製到剪貼板!'
+    
+    if (copyTimeout.value) {
+      clearTimeout(copyTimeout.value)
+    }
+    
+    copyTimeout.value = setTimeout(() => {
+      copiedMessage.value = ''
+    }, 2000)
+  } catch (err) {
+    console.error('複製失敗:', err)
+    copiedMessage.value = '複製失敗'
   }
 }
 </script>
@@ -94,7 +114,11 @@ const startGame = () => {
         <h3>連線狀態: 已連線</h3>
         <p v-if="networkStore.isHost">
           你是主機，房間名稱: {{ networkStore.roomId }}<br>
-          WebRTC ID: <code style="background: #333; padding: 2px 4px; border-radius: 3px;">{{ networkStore.hostPeerId }}</code><br>
+           WebRTC ID: <code 
+             class="copyable-code"
+             @click="copyToClipboard(networkStore.hostPeerId)"
+           >{{ networkStore.hostPeerId }}</code>
+           <span v-if="copiedMessage" style="margin-left: 8px; color: #4CAF50; font-size: 0.9rem;">{{ copiedMessage }}</span><br>
           <small>請將此 WebRTC ID 分享給其他玩家</small>
         </p>
         <p v-else>已連線到主機: {{ networkStore.roomId }}</p>
@@ -104,7 +128,10 @@ const startGame = () => {
            <ul class="list-none p-0">
             <li>{{ playerName }} (你)</li>
             <li v-for="peer in Array.from(networkStore.connectedPeers)" :key="peer">
-              玩家 {{ peer.substring(0, 8) }}
+               玩家 <code 
+                  class="copyable-code"
+                  @click="copyToClipboard(peer)"
+                >{{ peer.substring(0, 8) }}</code>
             </li>
           </ul>
         </div>
@@ -261,5 +288,19 @@ input {
   margin-bottom: 0.25rem;
   border-radius: 4px;
   color: #e0e0e0;
+}
+
+.copyable-code {
+  background: #333;
+  padding: 2px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+  border: 1px solid #555;
+  transition: background-color 0.2s;
+  font-family: monospace;
+}
+
+.copyable-code:hover {
+  background-color: #444;
 }
 </style>
