@@ -151,13 +151,14 @@ const handleBackdropClick = (event: MouseEvent) => {
 .action-description {
   font-weight: normal;
   font-size: 0.8rem;
-  color: #aaa;
+  color: #fff;
   margin-top: 0.25rem;
 }
 
 .reserve-btn {
   background: #ff9800;
   color: white;
+
 }
 
 .reserve-btn:hover:not(:disabled) {
