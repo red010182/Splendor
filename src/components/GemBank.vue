@@ -51,7 +51,7 @@ const getStackCount = (gemId: keyof GemCounts) => {
   <div class="bg-gray-800 rounded-lg p-4 h-fit">
     <h3 class="mb-4">寶石銀行</h3>
     
-    <div class="flex flex-row gap-3 justify-between">
+    <div class="flex flex-row justify-between">
       <div 
         v-for="gem in gemColors" 
         :key="gem.id"

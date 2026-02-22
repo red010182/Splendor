@@ -136,7 +136,7 @@ const claimCity = (city: any) => {
           </div>
         </div>
       </div>
-       <div class="right-sidebar w-96">
+       <div class="right-sidebar w-100">
         <GemBank />
         <ActionPanel v-if="isMyTurn" />
       </div>
